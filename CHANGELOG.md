@@ -1,5 +1,10 @@
 # Изменения RYSMap
 
+## 0.2.19 (02.12.2026)
+
+* Ядро RYSCore больше не вложено в jar мода: теперь это отдельный обязательный мод-библиотека. Положите jar RYSCore (1.18.0 или новее) в `mods` рядом с модом; без него NeoForge при запуске сообщит, что не хватает RYSCore. Больше ничего не менялось.
+* EN: The core library is now a separate required mod: RYSCore is no longer bundled in this jar. Put RYSCore (1.18.0 or newer) into `mods` next to this mod; without it NeoForge stops at launch and names the missing mod. Nothing else changed.
+
 ## 0.2.18 (24.11.2026)
 
 * Ядро RYSCore 1.18.0: в теме Vanilla Refined подсказки светлые, в цвет окна, вместо почти чёрных с фиолетовой рамкой; у переключателей с вариантами («Тема», «Размер интерфейса») выбранный вариант стоит с равным отступом со всех сторон на любом масштабе.

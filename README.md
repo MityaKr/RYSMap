@@ -20,7 +20,7 @@
 ## Requirements
 
 - Minecraft 1.21.1, NeoForge 21.1.x. The server side is needed for homes, warps, teleporting, operator rules and the slime layer; the map, minimap and points work without it.
-- No other mods required.
+- Requires [RYSCore](https://www.curseforge.com/minecraft/mc-mods/ryscore), the shared library of the RYS family. No other mods required.
 - Optional: Waystones; waystones appear on the map.
 - Languages: English and Russian.
 
@@ -85,7 +85,7 @@ Author: MityaYS, RepkaWorks.
 ### Требования
 
 - Minecraft 1.21.1, NeoForge 21.1.x. Серверная часть нужна для домов, варпов, телепорта, правил оператора и слоя слизней; карта, миникарта и точки работают и без неё.
-- Других модов не требует.
+- Нужна библиотека семьи [RYSCore](https://www.curseforge.com/minecraft/mc-mods/ryscore), других модов не требует.
 - По желанию: Waystones, камни пути появляются на карте.
 - Языки: русский и английский.
 
