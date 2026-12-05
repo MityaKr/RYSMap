@@ -57,6 +57,7 @@ public final class MapServer {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer player) {
                 PlayerFeed.forget(player.getUUID());
+                MarkFeed.forget(player.getUUID());
                 hello(player);
                 sendRules(player);
             }
@@ -65,9 +66,16 @@ public final class MapServer {
             rules = MapRules.load(rulesFile(e.getServer()));
             Travel.INSTANCE.clear();
             PlayerFeed.clear();
+            MarkFeed.clear();
+            // метки модов с сервера (ядро 1.24): карта их доставляет
+            works.repka.ryscore.map.ServerMarkers.serve(true);
             SlimeChunks.clear();
             // id FTB читается один раз при запуске, а не на каждом входе (разбор логики 19.11, п. 8)
             ftbIdCache = readFtbId(e.getServer());
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> {
+            works.repka.ryscore.map.ServerMarkers.serve(false);
+            MarkFeed.clear();
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PermissionsChangedEvent e) -> {
             // событие идёт до смены уровня: правила уходят на следующем тике, когда уровень уже новый
@@ -78,6 +86,7 @@ public final class MapServer {
             if (++feedTick >= 20) {
                 feedTick = 0;
                 PlayerFeed.send(e.getServer(), rules);
+                MarkFeed.send(e.getServer());
             }
         });
     }

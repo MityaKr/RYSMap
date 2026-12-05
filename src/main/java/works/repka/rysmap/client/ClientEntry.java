@@ -231,6 +231,7 @@ public final class ClientEntry {
         PlacesClient.reset();
         SlimeLayer.clear();
         PingsLayer.clear();
+        ServerMarksLayer.clear();
         works.repka.rysmap.compat.Waystones.clear();
         works.repka.rysmap.hud.MobHeads.clear();
         if (MapApi.get() instanceof MapApiImpl api) api.track(null);

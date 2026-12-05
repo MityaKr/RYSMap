@@ -5,11 +5,15 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -27,7 +31,8 @@ import works.repka.rysmap.RYSMap;
  *   <li>{@link Rules} сервер → клиент: правила сервера и что можно этому игроку; при входе, смене правил и прав;</li>
  *   <li>{@link SetRules} клиент → сервер: оператор правит правила (сервер проверяет уровень 2);</li>
  *   <li>{@link Teleport} клиент → сервер: телепорт с карты; {@link TeleportResult} ответ;</li>
- *   <li>{@link Players} сервер → клиент раз в секунду: где игроки, которых этому игроку можно видеть.</li>
+ *   <li>{@link Players} сервер → клиент раз в секунду: где игроки, которых этому игроку можно видеть;</li>
+ *   <li>{@link ServerMarks} сервер → клиент при изменении: метки модов с сервера ({@code ryscore.map.ServerMarkers}, 0.2.20).</li>
  * </ul>
  */
 public final class MapNet {
@@ -284,6 +289,87 @@ public final class MapNet {
         }
     }
 
+    /** Слой меток с сервера: id, имя, имя значка {@code Icons.Shape}, порядок, включён ли сразу. */
+    public record MarkLayer(ResourceLocation id, Component name, String icon, int order, boolean onByDefault) {}
+
+    /** Метка с сервера; {@code item} и {@code note} могут быть null. */
+    public record Mark(ResourceLocation layer, UUID id, String dimension, double x, double y, double z, Component label,
+                       @org.jetbrains.annotations.Nullable Component note, int color, String icon, @org.jetbrains.annotations.Nullable ItemStack item, float radius,
+                       boolean alert, boolean minimap) {}
+
+    /**
+     * Все метки модов, которые видит получатель, и их слои (0.2.20). Приходит целиком при входе и при любом изменении:
+     * клиент заменяет прежний набор. Тексты и предметы идут через {@link RegistryFriendlyByteBuf}.
+     */
+    public record ServerMarks(List<MarkLayer> layers, List<Mark> marks) implements CustomPacketPayload {
+        public static final Type<ServerMarks> TYPE = new Type<>(id("server_marks"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, ServerMarks> CODEC = StreamCodec.of(ServerMarks::write, ServerMarks::read);
+        public static final int MAX_LAYERS = 64, MAX_MARKS = 4096;
+        private static final StreamCodec<RegistryFriendlyByteBuf, Component> TEXT = ComponentSerialization.TRUSTED_STREAM_CODEC;
+
+        private static void write(RegistryFriendlyByteBuf b, ServerMarks m) {
+            int nl = Math.min(MAX_LAYERS, m.layers.size());
+            b.writeVarInt(nl);
+            for (int i = 0; i < nl; i++) {
+                MarkLayer l = m.layers.get(i);
+                b.writeResourceLocation(l.id());
+                TEXT.encode(b, l.name());
+                b.writeUtf(l.icon(), 64);
+                b.writeVarInt(l.order());
+                b.writeBoolean(l.onByDefault());
+            }
+            int nm = Math.min(MAX_MARKS, m.marks.size());
+            b.writeVarInt(nm);
+            for (int i = 0; i < nm; i++) {
+                Mark k = m.marks.get(i);
+                b.writeResourceLocation(k.layer());
+                b.writeUUID(k.id());
+                b.writeUtf(k.dimension(), 256);
+                b.writeDouble(k.x());
+                b.writeDouble(k.y());
+                b.writeDouble(k.z());
+                TEXT.encode(b, k.label());
+                b.writeBoolean(k.note() != null);
+                if (k.note() != null) TEXT.encode(b, k.note());
+                b.writeInt(k.color());
+                b.writeUtf(k.icon(), 64);
+                b.writeBoolean(k.item() != null);
+                if (k.item() != null) ItemStack.OPTIONAL_STREAM_CODEC.encode(b, k.item());
+                b.writeFloat(k.radius());
+                b.writeByte((k.alert() ? 1 : 0) | (k.minimap() ? 2 : 0));
+            }
+        }
+
+        private static ServerMarks read(RegistryFriendlyByteBuf b) {
+            int nl = Math.min(MAX_LAYERS, b.readVarInt());
+            List<MarkLayer> layers = new ArrayList<>(nl);
+            for (int i = 0; i < nl; i++)
+                layers.add(new MarkLayer(b.readResourceLocation(), TEXT.decode(b), b.readUtf(64), b.readVarInt(), b.readBoolean()));
+            int nm = Math.min(MAX_MARKS, b.readVarInt());
+            List<Mark> marks = new ArrayList<>(nm);
+            for (int i = 0; i < nm; i++) {
+                ResourceLocation layer = b.readResourceLocation();
+                UUID id = b.readUUID();
+                String dim = b.readUtf(256);
+                double x = b.readDouble(), y = b.readDouble(), z = b.readDouble();
+                Component label = TEXT.decode(b);
+                Component note = b.readBoolean() ? TEXT.decode(b) : null;
+                int color = b.readInt();
+                String icon = b.readUtf(64);
+                ItemStack item = b.readBoolean() ? ItemStack.OPTIONAL_STREAM_CODEC.decode(b) : null;
+                float radius = b.readFloat();
+                int f = b.readByte();
+                marks.add(new Mark(layer, id, dim, x, y, z, label, note, color, icon, item, radius, (f & 1) != 0, (f & 2) != 0));
+            }
+            return new ServerMarks(layers, marks);
+        }
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     public static void register(RegisterPayloadHandlersEvent event) {
         var r = event.registrar("1").optional();
         r.playToClient(Hello.TYPE, Hello.CODEC, MapNet::onHello);
@@ -315,6 +401,9 @@ public final class MapNet {
         r.playToClient(SlimeRegion.TYPE, SlimeRegion.CODEC, (p, c) -> {
             if (FMLEnvironment.dist.isClient()) Client.slime(p);
         });
+        r.playToClient(ServerMarks.TYPE, ServerMarks.CODEC, (p, c) -> {
+            if (FMLEnvironment.dist.isClient()) Client.marks(p);
+        });
     }
 
     private static void onHello(Hello hello, IPayloadContext context) {
@@ -341,6 +430,10 @@ public final class MapNet {
 
         static void slime(SlimeRegion r) {
             works.repka.rysmap.client.SlimeLayer.accept(r);
+        }
+
+        static void marks(ServerMarks marks) {
+            works.repka.rysmap.client.ServerMarksLayer.accept(marks);
         }
 
         static void ping(PingShow ping) {
