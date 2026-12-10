@@ -69,6 +69,10 @@ neoForge {
 
 neoForge.addModdingDependenciesTo(sourceSets.autotest)
 
+// Тихий тестовый клиент: окно скрыто и без фокуса, мышь не захватывается, без звука (_shared/tools/quietclient/README.md); -Pquiet=false обычное окно.
+apply from: file('../../_shared/tools/quietclient/quiet.gradle')
+quietClient('autotest')
+
 dependencies {
     implementation "works.repka.ryscore:ryscore-neoforge:${ryscore_version}"
     autotestImplementation "works.repka.ryscore:ryscore-neoforge:${ryscore_version}"
