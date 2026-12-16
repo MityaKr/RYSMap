@@ -92,6 +92,7 @@ public final class Minimap {
         int plateH = lines.size() * LINE + 4;
         int x = left ? MARGIN : UiScale.width() - MARGIN - size;
         int y = top ? MARGIN : UiScale.height() - MARGIN - size - GAP - plateH;
+        Anchors.reportMap(MARGIN + size + GAP + plateH); // соседи по углу встают ниже строк под картой
         drawAt(g, mc, session, p, partial, x, y, size, lines);
     }
 

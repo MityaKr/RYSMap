@@ -1,5 +1,9 @@
 # Изменения RYSMap
 
+## 0.2.21 (17.12.2026)
+
+- Табло и закреплённые квесты в углу миникарты больше не закрывают строки под ней (координаты, чья земля, куда идти): встают сразу под ними на экране любого размера. Нужно ядро RYSCore 1.27.0.
+- EN: Widgets and pinned quests in the minimap's corner no longer cover the lines below the map (coordinates, whose land, where to go): they sit right under them at any screen size. Requires RYSCore 1.27.0.
 
 ## 0.2.20
 
