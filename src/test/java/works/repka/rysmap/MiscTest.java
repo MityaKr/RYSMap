@@ -34,7 +34,8 @@ class MiscTest {
         assertEquals("sp-new_world", WorldKey.singleplayer("New World").id());
         assertEquals("mp-play.example.org", WorldKey.server("Play.Example.org:25565").id());
         assertEquals("mp-10.0.0.5_25566", WorldKey.server("10.0.0.5:25566").id());
-        assertEquals("sp-____1", WorldKey.singleplayer("Мир 1").id());
+        assertEquals("sp-____1", WorldKey.legacySingleplayer("Мир 1").id());
+        assertTrue(WorldKey.singleplayer("Мир 1").id().startsWith("sp-mir_1-"), WorldKey.singleplayer("Мир 1").id());
         String longName = "x".repeat(200);
         String a = WorldKey.safe(longName), b = WorldKey.safe(longName + "y");
         assertTrue(a.length() <= 64);

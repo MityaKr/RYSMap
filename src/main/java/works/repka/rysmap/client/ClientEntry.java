@@ -58,6 +58,12 @@ public final class ClientEntry {
     private static java.util.@Nullable UUID helloWorld;
     private static String helloFtb = "";
     private static boolean migrationStarted;
+    /** Сервер с RYSMap: карта ждёт MapHello столько, потом открывается по адресу (или по keys.json). */
+    static final long HELLO_WAIT_MS = 15_000;
+    /** Когда начали ждать MapHello (мс), 0 не ждём. */
+    private static long helloWaitSince;
+    /** Сессия открылась позже, чем загрузились чанки: их надо поставить в очередь заново. */
+    private static boolean requeuePending;
 
     private ClientEntry() {}
 
@@ -104,7 +110,10 @@ public final class ClientEntry {
         bus.addListener(net.neoforged.neoforge.client.event.ClientChatReceivedEvent.class, works.repka.rysmap.point.ChatPoint::onChat);
         bus.addListener(net.neoforged.neoforge.client.event.RegisterClientCommandsEvent.class, works.repka.rysmap.point.ChatPoint::register);
         bus.addListener((ChunkEvent.Load e) -> {
-            if (e.getLevel() instanceof ClientLevel level) ensure(level).chunkLoaded(e.getChunk().getPos().x, e.getChunk().getPos().z);
+            if (e.getLevel() instanceof ClientLevel level) {
+                MapSession s = ensure(level);
+                if (s != null) s.chunkLoaded(e.getChunk().getPos().x, e.getChunk().getPos().z);
+            }
         });
         bus.addListener((ChunkEvent.Unload e) -> {
             if (session != null && e.getLevel() instanceof ClientLevel) session.chunkUnloaded(e.getChunk().getPos().x, e.getChunk().getPos().z);
@@ -115,6 +124,8 @@ public final class ClientEntry {
                 close();
                 return;
             }
+            // карта ещё ждёт MapHello: каждый тик проверить, не пора ли открыть её без него
+            if (session == null && mc.level != null && mc.player != null) ensure(mc.level);
             if (session != null && mc.level != null) {
                 ensure(mc.level);
                 session.tick(mc);
@@ -141,19 +152,94 @@ public final class ClientEntry {
         });
     }
 
-    /** Сессия текущего мира; создаётся при первом событии мира, измерение сверяется при каждом вызове. */
-    private static MapSession ensure(ClientLevel level) {
+    /**
+     * Сессия текущего мира; создаётся при первом событии мира, измерение сверяется при каждом вызове. {@code null},
+     * пока папка мира неизвестна: сервер с RYSMap ещё не прислал MapHello (не дольше {@link #HELLO_WAIT_MS}).
+     */
+    private static @Nullable MapSession ensure(ClientLevel level) {
         Minecraft mc = Minecraft.getInstance();
         if (session == null) {
+            works.repka.rysmap.world.WorldKey key = openKey(mc);
+            if (key == null) return null;
             ColorTable.INSTANCE.setUnknown(unknownColor());
-            session = new MapSession(new MapStore(maps(), MapSession.keyFor(mc, helloWorld)), config);
+            session = new MapSession(new MapStore(maps(), key), config);
+            requeuePending = true;
         }
+        MapSession s = session;
         String dim = level.dimension().location().toString();
-        if (!dim.equals(session.dimension())) {
+        if (!dim.equals(s.dimension())) {
             ColorTable.INSTANCE.biomes(level.registryAccess());
-            session.enterDimension(level);
+            s.enterDimension(level);
         }
-        return session;
+        if (requeuePending && mc.player != null && mc.level == level) {
+            requeuePending = false;
+            s.requeueLoaded(level, mc.player.getBlockX() >> 4, mc.player.getBlockZ() >> 4, mc.options.getEffectiveRenderDistance() + 1);
+        }
+        return s;
+    }
+
+    /**
+     * Папка карты для входа, или {@code null}, если её ещё рано выбирать. Порядок: UUID из MapHello; в одиночной игре
+     * UUID встроенного сервера (известен с его запуска); сервер с каналом RYSMap ждёт MapHello; иначе адрес или
+     * сохранение (для сервера ещё {@code keys.json}). Папку другого мира вслепую не открываем: имя сохранения у
+     * нового мира бывает таким же, как у удалённого.
+     */
+    private static works.repka.rysmap.world.@Nullable WorldKey openKey(Minecraft mc) {
+        java.util.UUID world = helloWorld;
+        if (world == null && mc.getSingleplayerServer() != null)
+            world = works.repka.rysmap.server.MapServer.startedWorldId(mc.getSingleplayerServer());
+        if (world != null) {
+            helloWaitSince = 0;
+            works.repka.rysmap.world.WorldKey key = MapSession.keyFor(mc, world);
+            adoptLegacy(mc, key);
+            return key;
+        }
+        var conn = mc.getConnection();
+        if (conn != null && conn.hasChannel(works.repka.rysmap.net.MapNet.Hello.TYPE)) {
+            long now = System.currentTimeMillis();
+            if (helloWaitSince == 0) helloWaitSince = now;
+            if (now - helloWaitSince < HELLO_WAIT_MS) return null;
+            RYSMap.LOG.warn("[rysmap] no MapHello in {} s, the map opens by address", HELLO_WAIT_MS / 1000);
+        }
+        helloWaitSince = 0;
+        return MapSession.keyFor(mc, null);
+    }
+
+    /**
+     * Папки {@code w-<uuid>} ещё нет: забрать карту этого мира, сделанную без серверной части, под ключом адреса или
+     * сохранения (и прежним ключом до 0.2.22). Папку сохранения берём, только если она этого мира: то же имя и
+     * заведена не раньше самого сохранения ({@link MapStore#legacyFits}).
+     */
+    private static void adoptLegacy(Minecraft mc, works.repka.rysmap.world.WorldKey want) {
+        java.nio.file.Path maps = maps();
+        if (java.nio.file.Files.exists(maps.resolve(want.id()))) return;
+        var sp = mc.getSingleplayerServer();
+        for (works.repka.rysmap.world.WorldKey from : MapSession.fallbackKeys(mc)) {
+            java.nio.file.Path dir = maps.resolve(from.id());
+            if (!java.nio.file.Files.isDirectory(dir)) continue;
+            if (sp != null) {
+                java.nio.file.Path save = sp.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).toAbsolutePath().normalize();
+                if (!MapStore.legacyFits(dir, want.name(), createdSeconds(save), 120)) {
+                    RYSMap.LOG.info("[rysmap] old map folder {} is not of this world, left as is", from.id());
+                    continue;
+                }
+            }
+            try {
+                RYSMap.LOG.info("[rysmap] world key {} → {}: {}", from.id(), want.id(), MapStore.adopt(maps, from, want));
+            } catch (java.io.IOException e) {
+                RYSMap.LOG.warn("[rysmap] map folder did not move to {}: {}", want.id(), e.toString());
+            }
+            return;
+        }
+    }
+
+    /** Когда создана папка сохранения, секунды; 0, если система не знает. */
+    private static long createdSeconds(java.nio.file.Path dir) {
+        try {
+            return java.nio.file.Files.readAttributes(dir, java.nio.file.attribute.BasicFileAttributes.class).creationTime().toMillis() / 1000;
+        } catch (java.io.IOException | RuntimeException e) {
+            return 0;
+        }
     }
 
     private static java.nio.file.Path maps() {
@@ -172,10 +258,13 @@ public final class ClientEntry {
         RYSMap.LOG.info("[rysmap] MapHello: world {}, FTB id {}", world, helloFtb.isEmpty() ? "none" : helloFtb);
         if (mc.level == null) return;
         works.repka.rysmap.world.WorldKey want0 = MapSession.keyFor(mc, world);
-        try {
-            MapStore.remember(maps(), MapSession.fallbackKey(mc).id(), want0.id());
-        } catch (java.io.IOException e) {
-            RYSMap.LOG.warn("[rysmap] keys.json was not saved: {}", e.toString());
+        // keys.json только для сетевой игры: в одиночной UUID даёт встроенный сервер
+        if (mc.getSingleplayerServer() == null) {
+            try {
+                MapStore.remember(maps(), MapSession.fallbackKey(mc).id(), want0.id());
+            } catch (java.io.IOException e) {
+                RYSMap.LOG.warn("[rysmap] keys.json was not saved: {}", e.toString());
+            }
         }
         MapSession s = session;
         if (s == null) {
@@ -192,7 +281,9 @@ public final class ClientEntry {
         old.close();
         works.repka.rysmap.world.WorldKey key = want;
         try {
+            // старая папка по UUID (из keys.json) это другой мир: adopt её не трогает, новый мир получает свою
             RYSMap.LOG.info("[rysmap] world key {} → {}: {}", old.store.key().id(), want.id(), MapStore.adopt(maps(), old.store.key(), want));
+            if (MapStore.isWorldId(old.store.key().id())) adoptLegacy(mc, want);
         } catch (java.io.IOException e) {
             // папка занята или нет прав: карта остаётся в старой папке, попытка повторится при следующем входе
             RYSMap.LOG.warn("[rysmap] map folder did not move to {}: {}", want.id(), e.toString());
@@ -224,6 +315,8 @@ public final class ClientEntry {
         helloWorld = null;
         helloFtb = "";
         migrationStarted = false;
+        helloWaitSince = 0;
+        requeuePending = false;
         works.repka.rysmap.migrate.FtbMapStep.host(null);
         if (s != null) s.close();
         Layers.clear();

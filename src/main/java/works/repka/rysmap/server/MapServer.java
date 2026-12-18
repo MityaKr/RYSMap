@@ -72,8 +72,15 @@ public final class MapServer {
             SlimeChunks.clear();
             // id FTB читается один раз при запуске, а не на каждом входе (разбор логики 19.11, п. 8)
             ftbIdCache = readFtbId(e.getServer());
+            // UUID мира сразу при запуске: встроенный сервер одиночной игры отдаёт его клиенту до MapHello
+            // (startedWorldId), а новый мир пишет rysmap.dat на диск сейчас, а не при первом автосохранении
+            UUID id = worldId(e.getServer());
+            startedId = id;
+            startedServer = e.getServer();
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> {
+            startedServer = null;
+            startedId = null;
             works.repka.ryscore.map.ServerMarkers.serve(false);
             MarkFeed.clear();
         });
@@ -160,12 +167,37 @@ public final class MapServer {
     }
 
     public static UUID worldId(MinecraftServer server) {
+        boolean[] fresh = {false};
         WorldId data = server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(() -> {
             WorldId w = new WorldId(UUID.randomUUID());
             w.setDirty();
+            fresh[0] = true;
             return w;
         }, WorldId::load), NAME);
+        if (fresh[0]) {
+            // новый мир: файл пишется сразу, иначе падение игры до автосохранения дало бы миру другой UUID
+            try {
+                Path dir = server.getWorldPath(LevelResource.ROOT).resolve("data");
+                Files.createDirectories(dir);
+                data.save(dir.resolve(NAME + ".dat").toFile(), server.registryAccess());
+            } catch (Exception ex) {
+                RYSMap.LOG.warn("[rysmap] {}.dat was not written yet: {}", NAME, ex.toString());
+            }
+            RYSMap.LOG.info("[rysmap] new world id {}", data.id);
+        }
         return data.id;
+    }
+
+    private static volatile @org.jetbrains.annotations.Nullable MinecraftServer startedServer;
+    private static volatile @org.jetbrains.annotations.Nullable UUID startedId;
+
+    /**
+     * UUID мира, прочитанный при запуске этого сервера, или {@code null}. Клиент одиночной игры берёт его у своего
+     * встроенного сервера и сразу открывает свою папку карты, не угадывая мир по имени сохранения.
+     */
+    public static @org.jetbrains.annotations.Nullable UUID startedWorldId(MinecraftServer server) {
+        UUID id = startedId;
+        return server == startedServer ? id : null;
     }
 
     private static @org.jetbrains.annotations.Nullable String ftbIdCache;

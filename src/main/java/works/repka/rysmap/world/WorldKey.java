@@ -17,13 +17,59 @@ public record WorldKey(String id, String name) {
     private static final int MAX = 64;
 
     public static WorldKey singleplayer(String saveFolder) {
-        return new WorldKey("sp-" + safe(saveFolder), saveFolder);
+        return new WorldKey("sp-" + name(saveFolder), saveFolder);
     }
 
     public static WorldKey server(String address) {
         String a = address.trim().toLowerCase(Locale.ROOT);
         if (a.endsWith(":25565")) a = a.substring(0, a.length() - 6);
+        return new WorldKey("mp-" + name(a), address.trim());
+    }
+
+    /**
+     * Ключ сохранения до 0.2.22: не латинские буквы становились {@code _}, и все кириллические имена одной длины
+     * давали одну папку («Новый мир» и «Старый мир» оба {@code sp-_________}). Нужен только чтобы найти старую папку.
+     */
+    public static WorldKey legacySingleplayer(String saveFolder) {
+        return new WorldKey("sp-" + safe(saveFolder), saveFolder);
+    }
+
+    /** Ключ адреса до 0.2.22 (см. {@link #legacySingleplayer}). */
+    public static WorldKey legacyServer(String address) {
+        String a = address.trim().toLowerCase(Locale.ROOT);
+        if (a.endsWith(":25565")) a = a.substring(0, a.length() - 6);
         return new WorldKey("mp-" + safe(a), address.trim());
+    }
+
+    /**
+     * Имя сохранения или адреса для папки. Латиница, цифры и знаки как раньше ({@link #safe}), поэтому старые папки
+     * таких миров не меняются. Если в имени есть не латинские буквы, кириллица переводится в латиницу и в конце
+     * дописывается сумма исходного имени: «Новый мир» даёт {@code novyy_mir-<8 знаков>}, два разных имени не
+     * сливаются, даже если перевод совпал или букв в таблице нет (китайское имя даёт {@code _} и сумму).
+     */
+    public static String name(String s) {
+        boolean ascii = true;
+        for (int i = 0; i < s.length() && ascii; i++) ascii = s.charAt(i) < 128;
+        if (ascii) return safe(s);
+        String t = translit(s);
+        if (t.length() > MAX - 9) t = t.substring(0, MAX - 9);
+        CRC32 crc = new CRC32();
+        crc.update(s.getBytes(StandardCharsets.UTF_8));
+        return safe(t) + "-" + String.format("%08x", crc.getValue());
+    }
+
+    private static final String CYR = "абвгдеёжзийклмнопрстуфхцчшщъыьэюяіїєґў";
+    private static final String[] LAT = {"a", "b", "v", "g", "d", "e", "e", "zh", "z", "i", "y", "k", "l", "m", "n", "o", "p",
+        "r", "s", "t", "u", "f", "kh", "ts", "ch", "sh", "shch", "", "y", "", "e", "yu", "ya", "i", "yi", "ye", "g", "u"};
+
+    /** Кириллица (русская, украинская, белорусская) латиницей; остальное как есть. */
+    static String translit(String s) {
+        StringBuilder b = new StringBuilder(s.length() + 8);
+        for (char c : s.toLowerCase(Locale.ROOT).toCharArray()) {
+            int i = CYR.indexOf(c);
+            b.append(i >= 0 ? LAT[i] : String.valueOf(c));
+        }
+        return b.toString();
     }
 
     public static WorldKey world(UUID id, String name) {

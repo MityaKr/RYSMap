@@ -834,10 +834,30 @@ public final class MapSession {
             name = server == null ? "?" : server.name == null || server.name.isBlank() ? server.ip : server.name;
         }
         if (world != null) return WorldKey.world(world, name);
-        // UUID этого мира уже приходил раньше: та же папка и до MapHello
-        String known = works.repka.rysmap.world.MapStore.known(mc.gameDirectory.toPath().resolve("rysmap"), fallback.id());
-        if (known != null && known.startsWith("w-")) return new WorldKey(known, name);
+        // UUID этого сервера уже приходил раньше: та же папка и до MapHello. Только для сетевой игры: в одиночной UUID
+        // даёт встроенный сервер, а имя сохранения повторяется у нового мира на месте удалённого (18.12)
+        if (mc.getSingleplayerServer() == null) {
+            String known = works.repka.rysmap.world.MapStore.known(mc.gameDirectory.toPath().resolve("rysmap"), fallback.id());
+            if (known != null && works.repka.rysmap.world.MapStore.isWorldId(known)) return new WorldKey(known, name);
+        }
         return new WorldKey(fallback.id(), name);
+    }
+
+    /**
+     * Ключи без серверной части, под которыми у этого мира могла остаться папка: нынешний и прежний (до 0.2.22,
+     * кириллица в {@code _}), без повторов.
+     */
+    public static java.util.List<WorldKey> fallbackKeys(Minecraft mc) {
+        WorldKey now = fallbackKey(mc), old;
+        if (mc.getSingleplayerServer() != null) {
+            String folder = mc.getSingleplayerServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)
+                .toAbsolutePath().normalize().getFileName().toString();
+            old = WorldKey.legacySingleplayer(folder);
+        } else {
+            var server = mc.getCurrentServer();
+            old = WorldKey.legacyServer(server != null ? server.ip : "unknown");
+        }
+        return old.id().equals(now.id()) ? java.util.List.of(now) : java.util.List.of(now, old);
     }
 
     /** Ключ без серверной части (по имени сохранения или адресу). */

@@ -1,5 +1,14 @@
 # Изменения RYSMap
 
+## 0.2.22 (18.12.2026)
+
+- Новый мир в одиночной игре всегда получает свою чистую карту. Раньше мир с тем же именем, что у удалённого (например, второй «Новый мир»), при входе показывал местность старого мира, пока места не перерисуются. Теперь карта берёт номер мира у самой игры при входе и не открывает папку другого мира по совпавшему имени.
+- На сервере с RYSMap карта при входе ждёт ответа сервера (обычно меньше секунды) и открывает папку его мира. Если сервер начал новый мир по тому же адресу, старая карта остаётся отдельно и не смешивается с новой.
+- Имена сохранений кириллицей и другими не латинскими буквами больше не сливаются в одну папку: «Новый мир» и «Тихий мир» хранятся отдельно. Карты уже сыгранных миров никуда не пропадают.
+- EN: A new singleplayer world always gets its own clean map. Before, a world named like a deleted one (a second "New World") showed the old world's terrain on joining until the places were redrawn. The map now takes the world's id from the game itself and never opens another world's folder because of a matching name.
+- EN: On a server with RYSMap the map waits for the server's answer on joining (usually under a second) and opens that world's folder. If the server started a new world at the same address, the old map stays separate and is not mixed into the new one.
+- EN: Save names in Cyrillic and other non-Latin letters no longer share one folder. Maps of worlds you already played are kept.
+
 ## 0.2.21 (17.12.2026)
 
 - Табло и закреплённые квесты в углу миникарты больше не закрывают строки под ней (координаты, чья земля, куда идти): встают сразу под ними на экране любого размера. Нужно ядро RYSCore 1.27.0.

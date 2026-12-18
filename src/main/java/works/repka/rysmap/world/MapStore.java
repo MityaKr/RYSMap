@@ -62,6 +62,9 @@ public final class MapStore {
      */
     public static String adopt(Path mapsRoot, WorldKey from, WorldKey to) throws IOException {
         if (from.id().equals(to.id())) return "same key";
+        // папка w-<uuid> это карта другого мира с известным UUID: новый мир с тем же именем или адресом не должен
+        // забирать её себе (18.12: новый «Новый мир» получил карту удалённого)
+        if (isWorldId(from.id())) return "folder " + from.id() + " is another world, not merged into " + to.id();
         Path src = mapsRoot.resolve(from.id()), dst = mapsRoot.resolve(to.id());
         if (!Files.isDirectory(src)) return "no old folder";
         if (Files.exists(dst)) return "folder " + to.id() + " already exists, " + from.id() + " left as is";
@@ -80,6 +83,33 @@ public final class MapStore {
         json.add("was", was);
         Files.writeString(file, GSON.toJson(json), StandardCharsets.UTF_8);
         return "folder " + from.id() + " moved to " + to.id();
+    }
+
+    /** Ключ папки по UUID мира ({@code w-<uuid>}), а не по имени сохранения или адресу. */
+    public static boolean isWorldId(String id) {
+        return id.startsWith("w-");
+    }
+
+    /**
+     * Годится ли старая папка по имени сохранения ({@code sp-}) для мира, который сейчас открыт: в её {@code world.json}
+     * то же имя мира, нет UUID другого мира, и папка заведена не раньше самого сохранения (с запасом
+     * {@code slackSeconds}). Новый мир с именем удалённого создан позже старой папки и её не получает.
+     *
+     * @param worldCreated когда создано сохранение, секунды; 0, если неизвестно (тогда папка не берётся)
+     */
+    public static boolean legacyFits(Path folder, String levelName, long worldCreated, long slackSeconds) {
+        if (worldCreated <= 0) return false;
+        Path file = folder.resolve("world.json");
+        if (!Files.isRegularFile(file)) return false;
+        try {
+            JsonObject json = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
+            if (json.has("world")) return false;
+            if (!json.has("name") || !json.get("name").getAsString().equals(levelName)) return false;
+            if (!json.has("created")) return false;
+            return json.get("created").getAsLong() >= worldCreated - slackSeconds;
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
     }
 
     /**
