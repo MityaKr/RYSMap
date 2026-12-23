@@ -10,8 +10,8 @@ import works.repka.ryscore.theme.Theme;
 import works.repka.ryscore.theme.ThemeManager;
 import works.repka.ryscore.ui.Draw;
 import works.repka.ryscore.ui.Field;
+import works.repka.ryscore.ui.KeyedScreen;
 import works.repka.ryscore.ui.Kit;
-import works.repka.ryscore.ui.ScaledScreen;
 import works.repka.ryscore.ui.Type.Weight;
 import works.repka.rysmap.client.ClientEntry;
 import works.repka.rysmap.client.MapSession;
@@ -24,7 +24,7 @@ import works.repka.rysmap.point.PointsLayer;
  * выделено, восемь значков, восемь цветов, «Поставить · Enter». Точка встаёт там, где стоит игрок. Esc закрывает без
  * точки. Игра за окном не останавливается.
  */
-public final class QuickPointScreen extends ScaledScreen {
+public final class QuickPointScreen extends KeyedScreen {
     private static final int W = 165, H = 97, PAD_X = 7, PAD_Y = 6;
     private final Kit.Hits hits = new Kit.Hits();
     private final Field name = new Field(100, 10);
@@ -115,7 +115,7 @@ public final class QuickPointScreen extends ScaledScreen {
     }
 
     @Override
-    protected boolean onClick(double mx, double my, int button) {
+    protected boolean onPress(double mx, double my, int button) {
         if (hits.click(mx, my, button)) return true;
         if (name.isMouseOver(mx, my)) {
             name.setFocused(true);
@@ -127,7 +127,12 @@ public final class QuickPointScreen extends ScaledScreen {
     }
 
     @Override
-    public boolean keyPressed(int key, int scan, int modifiers) {
+    protected boolean typing() {
+        return name.isFocused();
+    }
+
+    @Override
+    protected boolean onKey(int key, int scan, int modifiers) {
         if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
             place();
             return true;
@@ -140,7 +145,7 @@ public final class QuickPointScreen extends ScaledScreen {
             name.keyPressed(key, scan, modifiers);
             return true;
         }
-        return super.keyPressed(key, scan, modifiers);
+        return super.onKey(key, scan, modifiers);
     }
 
     @Override

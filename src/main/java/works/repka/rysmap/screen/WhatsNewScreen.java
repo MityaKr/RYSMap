@@ -17,8 +17,8 @@ import works.repka.ryscore.theme.Theme;
 import works.repka.ryscore.theme.ThemeManager;
 import works.repka.ryscore.ui.Draw;
 import works.repka.ryscore.ui.Icons;
+import works.repka.ryscore.ui.KeyedScreen;
 import works.repka.ryscore.ui.Kit;
-import works.repka.ryscore.ui.ScaledScreen;
 import works.repka.ryscore.ui.Type.Weight;
 import works.repka.rysmap.RYSMap;
 import works.repka.rysmap.client.ClientEntry;
@@ -30,7 +30,7 @@ import works.repka.rysmap.client.MapSession;
  * запоминается файлом {@code whatsnew.json} там же. Число чанков земли команды карта не знает: у ядра нет клиентского
  * контракта земли, поэтому строка земли говорит только, что земля перенесена и где её смотреть (вкладка RYSClaims).
  */
-public final class WhatsNewScreen extends ScaledScreen {
+public final class WhatsNewScreen extends KeyedScreen {
     private static final int W = 300;
     private final Kit.Hits hits = new Kit.Hits();
     private final long points, regions;
@@ -148,18 +148,18 @@ public final class WhatsNewScreen extends ScaledScreen {
     }
 
     @Override
-    protected boolean onClick(double x, double y, int button) {
+    protected boolean onPress(double x, double y, int button) {
         return hits.click(x, y, button) || true;
     }
 
     @Override
-    public boolean keyPressed(int key, int scan, int modifiers) {
+    protected boolean onKey(int key, int scan, int modifiers) {
         if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
             onClose();
             MapScreen.open();
             return true;
         }
-        return super.keyPressed(key, scan, modifiers);
+        return super.onKey(key, scan, modifiers);
     }
 
     @Override

@@ -23,8 +23,8 @@ import works.repka.ryscore.theme.Theme;
 import works.repka.ryscore.theme.ThemeManager;
 import works.repka.ryscore.ui.Draw;
 import works.repka.ryscore.ui.Icons;
+import works.repka.ryscore.ui.KeyedScreen;
 import works.repka.ryscore.ui.Kit;
-import works.repka.ryscore.ui.ScaledScreen;
 import works.repka.ryscore.ui.Scroller;
 import works.repka.ryscore.ui.Type.Weight;
 import works.repka.rysmap.client.ClientEntry;
@@ -43,7 +43,7 @@ import works.repka.rysmap.point.PointsLayer;
  * справа снизу линейка. Тянется мышью, колесо приближает к курсору, правая кнопка открывает меню (пункты модов из
  * {@link MapApi#menus()} и «Скопировать координаты»). Окно открывается сразу: недостающие тайлы приходят следом.
  */
-public final class MapScreen extends ScaledScreen {
+public final class MapScreen extends KeyedScreen {
     static final int W = 600, H = 364, HEADER = 28, SIDEBAR = 122;
     /** Единиц холста на блок: от дальнего плана до крупного. */
     private static final double MIN_ZOOM = 0.125, MAX_ZOOM = 8;
@@ -1851,7 +1851,7 @@ public final class MapScreen extends ScaledScreen {
     }
 
     @Override
-    protected boolean onClick(double x, double y, int button) {
+    protected boolean onPress(double x, double y, int button) {
         if (search.focused() && dialog == null) {
             if (hits.click(x, y, button)) return true;
             search.focus(false);
@@ -1891,7 +1891,7 @@ public final class MapScreen extends ScaledScreen {
             return true;
         }
         if (hits.click(x, y, button)) return true;
-        if (!Kit.over(x, y, cx0, cy0, cw, ch)) return super.onClick(x, y, button);
+        if (!Kit.over(x, y, cx0, cy0, cw, ch)) return super.onPress(x, y, button);
         MapApi.ModeView view = modeView;
         if (view != null && x < visibleRight() && safe(() -> view.mouse(surface, x, y, button, MapApi.MouseAction.PRESS), false)) {
             modeMouse = true;
@@ -2356,8 +2356,17 @@ public final class MapScreen extends ScaledScreen {
         menu = buildMenu(x, y, spot, items, null, java.util.Map.of());
     }
 
+    /** Печатают в поиске, в окне точки или в поле чужой вкладки. */
     @Override
-    public boolean keyPressed(int key, int scan, int modifiers) {
+    protected boolean typing() {
+        if (dialog != null) return false;
+        if (anyFieldFocused()) return true;
+        MapApi.Tab current = tab;
+        return current != null && settings == null && editor == null && safe(current::typing, false);
+    }
+
+    @Override
+    protected boolean onKey(int key, int scan, int modifiers) {
         if (dialog != null) return dialog.keyPressed(key);
         if (search.key(key, scan, modifiers, this)) return true;
         if (key == GLFW.GLFW_KEY_SLASH && editor == null && (tab == null || settings != null || !anyFieldFocused())) {
@@ -2405,7 +2414,7 @@ public final class MapScreen extends ScaledScreen {
                 onClose();
                 return true;
             }
-            return super.keyPressed(key, scan, modifiers);
+            return super.onKey(key, scan, modifiers);
         }
         MapApi.ModeView view = modeView;
         if (view != null && safe(() -> view.key(key, scan, modifiers), false)) return true;
@@ -2438,11 +2447,11 @@ public final class MapScreen extends ScaledScreen {
             onClose();
             return true;
         }
-        return super.keyPressed(key, scan, modifiers);
+        return super.onKey(key, scan, modifiers);
     }
 
     @Override
-    public boolean charTyped(char c, int modifiers) {
+    protected boolean onChar(char c, int modifiers) {
         if (skipSlash && c == '/') {
             skipSlash = false;
             return true;
@@ -2453,7 +2462,7 @@ public final class MapScreen extends ScaledScreen {
             MapApi.Tab current = tab;
             if (safe(() -> current.charTyped(c, modifiers), false)) return true;
         }
-        return super.charTyped(c, modifiers);
+        return super.onChar(c, modifiers);
     }
 
     @Override

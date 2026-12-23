@@ -1,5 +1,12 @@
 # Изменения RYSMap
 
+## 0.2.23 (24.12.2026)
+
+- Карта, окно новой точки и карточка «Что нового» закрываются клавишей инвентаря (E), как и клавишей Esc: сначала меню, панель точки или настройки, потом сама карта. В поиске и в полях точки буква печатается. Нужно ядро RYSCore 1.29.0.
+- Для вкладок других модов: `MapApi.Tab.typing()` говорит карте, что игрок печатает в поле вкладки. Вкладке «Земля» нужен RYSClaims 0.2.12.
+- EN: The inventory key (E) now closes the map, the new waypoint window and the "What's new" card, just like Esc: a menu, the waypoint panel or the settings first, then the map itself. In the search and the waypoint fields the letter is typed. Requires RYSCore 1.29.0.
+- EN: For other mods' tabs: `MapApi.Tab.typing()` tells the map that the player is typing in the tab's field. The Land tab needs RYSClaims 0.2.12.
+
 ## 0.2.22 (18.12.2026)
 
 - Новый мир в одиночной игре всегда получает свою чистую карту. Раньше мир с тем же именем, что у удалённого (например, второй «Новый мир»), при входе показывал местность старого мира, пока места не перерисуются. Теперь карта берёт номер мира у самой игры при входе и не открывает папку другого мира по совпавшему имени.

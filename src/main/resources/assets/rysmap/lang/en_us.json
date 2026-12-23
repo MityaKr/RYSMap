@@ -30,7 +30,7 @@
   "rysmap.screen.points.empty": "No points yet",
   "rysmap.screen.point_here": "Point here",
   "rysmap.screen.key.space": "Space",
-  "rysmap.screen.help": "Drag: move the map. Wheel: zoom to the cursor. Right click: place menu. Space: back to you. M or Esc: close.",
+  "rysmap.screen.help": "Drag: move the map. Wheel: zoom to the cursor. Right click: place menu. Space: back to you. M, Esc or the inventory key: close.",
   "rysmap.screen.blocks.one": "%s block",
   "rysmap.screen.blocks.few": "%s blocks",
   "rysmap.screen.blocks.many": "%s blocks",

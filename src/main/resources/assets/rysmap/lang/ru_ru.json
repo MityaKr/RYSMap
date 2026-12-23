@@ -30,7 +30,7 @@
   "rysmap.screen.points.empty": "Точек пока нет",
   "rysmap.screen.point_here": "Точка здесь",
   "rysmap.screen.key.space": "Пробел",
-  "rysmap.screen.help": "Тянуть мышью: двигать карту. Колесо: приблизить к курсору. Правая кнопка: меню места. Пробел: вернуться к себе. M или Esc: закрыть.",
+  "rysmap.screen.help": "Тянуть мышью: двигать карту. Колесо: приблизить к курсору. Правая кнопка: меню места. Пробел: вернуться к себе. M, Esc или клавиша инвентаря: закрыть.",
   "rysmap.screen.blocks.one": "%s блок",
   "rysmap.screen.blocks.few": "%s блока",
   "rysmap.screen.blocks.many": "%s блоков",
