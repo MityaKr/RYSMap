@@ -111,7 +111,7 @@ public final class PlaceActions {
         Action.builder(id("back")).label(Component.translatable("rysmap.action.back")).icon(Icons.Shape.HISTORY).group(Action.Group.PLACES).order(1)
             .detail(() -> {
                 PlacesClient.Place b = lastBack();
-                return b == null ? "" : PlacesLayer.name(b) + " · " + distance(b);
+                return b == null ? "" : PlacesLayer.shortName(b) + " · " + distance(b);
             })
             .state(() -> state(PlaceRules.Fn.BACK, lastBack(), Component.translatable("rysmap.action.no_back").getString()))
             .run(() -> PlacesClient.op("back", new JsonObject())).register();

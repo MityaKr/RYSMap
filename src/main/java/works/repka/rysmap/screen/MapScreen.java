@@ -1278,7 +1278,7 @@ public final class MapScreen extends KeyedScreen {
     private boolean keysHintShown;
 
     /**
-     * «Клавиши: настройки карты» при первом открытии карты (скептик): у новой точки, «показать все точки», земли клавиш
+     * «Назначить» клавиши при первом открытии карты (скептик): у новой точки, «показать все точки», земли клавиш
      * по умолчанию нет, иначе их никто не найдёт. Клик ведёт в настройки управления, крестик прячет.
      */
     private void keysHint(GuiGraphics g, Theme t, int mx, int my) {
@@ -2241,7 +2241,7 @@ public final class MapScreen extends KeyedScreen {
             }
             if (p.lock() != null) dd = Component.translatable("rysmap.screen.places.locked").getString();
             float dw = Draw.labelWidth(dd, 11, Weight.REGULAR);
-            String nm = works.repka.rysmap.client.PlacesLayer.name(p);
+            String nm = works.repka.rysmap.client.PlacesLayer.shortName(p);
             if (p.kind().equals("back") && p.at() > 0) {
                 long ago = (System.currentTimeMillis() - p.at()) / 60_000;
                 if (ago < 60) nm = nm + " · " + Component.translatable("rysmap.screen.places.ago", Math.max(1, ago)).getString();

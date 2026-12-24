@@ -133,6 +133,11 @@ public final class PlacesLayer implements MapApi.Layer {
         };
     }
 
+    /** Имя там, где рядом уже стоит «Назад» (список карты, колесо): «до: дом» вместо «До телепорта: дом». */
+    public static String shortName(PlacesClient.Place p) {
+        return p.kind().equals("back") && !p.death() ? Component.translatable("rysmap.place.back_from.short", reasonName(p.reason())).getString() : name(p);
+    }
+
     static String reasonName(String reason) {
         String key = "rysmap.reason." + reason;
         String s = Component.translatable(key).getString();
