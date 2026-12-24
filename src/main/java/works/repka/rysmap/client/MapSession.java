@@ -843,6 +843,14 @@ public final class MapSession {
         return new WorldKey(fallback.id(), name);
     }
 
+    /** Имя мира для шапки: сохранения или сервера; пусто, если у сервера его нет ({@link works.repka.rysmap.world.WorldTitle}). */
+    public static String title(Minecraft mc, WorldKey key) {
+        var server = mc.getSingleplayerServer() != null ? null : mc.getCurrentServer();
+        if (server == null) return "?".equals(key.name()) ? "" : key.name();
+        return works.repka.rysmap.world.WorldTitle.pick(server.name, server.motd == null ? "" : server.motd.getString(),
+            net.minecraft.client.resources.language.I18n.get("selectServer.defaultName"));
+    }
+
     /**
      * Ключи без серверной части, под которыми у этого мира могла остаться папка: нынешний и прежний (до 0.2.22,
      * кириллица в {@code _}), без повторов.

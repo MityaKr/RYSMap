@@ -1,5 +1,10 @@
 # Изменения RYSMap
 
+## 0.2.25 (24.12.2026)
+
+- В шапке карты имя сервера вместо «Сервер Minecraft»: из списка серверов, а если там его нет, из приветствия сервера. Нет и его: просто «Карта».
+- EN: The map's header shows the server's own name instead of "Minecraft Server": the one from the server list or, without it, the server's greeting. With neither, just "Map".
+
 ## 0.2.24 (24.12.2026)
 
 - Имена как в игре: Незер, Энд, путеводный и судьбоносный обелиск (Waystones).

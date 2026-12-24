@@ -236,12 +236,13 @@ public final class MapScreen extends KeyedScreen {
         int y = wy;
         Draw.round(g, wx + 8, y + 7, 14, 14, 4, 0xFF4F8F6A);
         Icons.draw(g, Icons.Shape.COMPASS, wx + 11, y + 10, 8, 0xFFFFFFFF);
-        String world = s.store.key().name();
+        String world = MapSession.title(minecraft, s.store.key());
         float bx = wx + 8 + 14 + 4.5f;
         // сжатая раскладка: имя мира спрятано (макет 80)
         String shown = compact() ? "" : Draw.ellipsize(world, 110, 15, Weight.SEMIBOLD);
         Draw.label(g, shown, bx, y + HEADER / 2f, 15, Weight.SEMIBOLD, t.c("text.primary"));
-        int tx = (int) (bx + Draw.labelWidth(shown, 15, Weight.SEMIBOLD) + 9);
+        // имени нет: остаётся вкладка «Карта», второй раз то же слово не пишем
+        int tx = (int) (bx + (shown.isEmpty() ? 0 : Draw.labelWidth(shown, 15, Weight.SEMIBOLD) + 9));
         tx += Kit.sectionTab(g, t, hits, tx, y, HEADER, Component.translatable("rysmap.screen.tab.map").getString(), settings == null && tab == null, mx, my, () -> {
             closeSettings();
             setTab(null);
