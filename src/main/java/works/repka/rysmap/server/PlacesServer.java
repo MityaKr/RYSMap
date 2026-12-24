@@ -400,6 +400,7 @@ public final class PlacesServer {
         // рядом, MapHeight) телепорт садит на ближайший к ней пол столбца
         place.y = a.has("y") ? a.get("y").getAsDouble() : p.getY();
         place.surface = !a.has("y");
+        if (!place.finite()) throw new IllegalArgumentException("coordinates are not numbers");
         place.yRot = p.getYRot();
         place.xRot = p.getXRot();
         place.facing = false;

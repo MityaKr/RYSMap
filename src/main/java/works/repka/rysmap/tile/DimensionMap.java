@@ -237,8 +237,12 @@ public final class DimensionMap {
         }
         int n = works.repka.rysmap.migrate.FtbRegionReader.write(src, world, r, palette);
         if (n == 0) return 0;
-        if (cached) r.dirty = true;
-        else save(r);
+        if (cached) {
+            r.dirty = true;
+        } else {
+            save(r);
+            cache.written(src.x, src.z);
+        }
         if (cached || scanIndex.containsKey(RegionData.key(src.x, src.z))) publish(src.x, src.z, r);
         return n;
     }

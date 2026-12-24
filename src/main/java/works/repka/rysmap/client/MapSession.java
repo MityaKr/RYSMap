@@ -306,6 +306,7 @@ public final class MapSession {
             } else if (r instanceof HighlightMask h) {
                 results.poll();
                 if (h.of() == highlightShown) highlight.accept(h.pixels());
+                else highlight.drop(h.pixels());
             } else if (r instanceof Invalidate inv) {
                 results.poll();
                 tiles.invalidate(inv.dimension, inv.regionX, inv.regionZ);

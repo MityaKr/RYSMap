@@ -23,7 +23,11 @@ import works.repka.rysmap.net.MapNet;
  */
 public final class SlimeLayer implements MapApi.Layer, MapApi.Areas {
     public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(RYSMap.MODID, "slime");
-    private static final int COLOR = 0xFF6FCF8F;
+    /**
+     * Лиловый и полупрозрачный (24.12): зелёный в семье значит «своё, готово», и чанки слизней читались чьей-то землёй.
+     * Прозрачность цвета ослабляет и обводку, и штриховку; сверен на лесу, воде, песке и равнине.
+     */
+    private static final int COLOR = 0xB3B79CFF;
     private static final Map<String, long[]> REGIONS = new HashMap<>();
     /** Когда регион просили, мс: без ответа (сервер срезал частоту) просьба повторяется через 3 с. */
     private static final Map<String, Long> ASKED = new HashMap<>();

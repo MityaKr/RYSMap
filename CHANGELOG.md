@@ -1,5 +1,22 @@
 # Изменения RYSMap
 
+## 0.2.27 (24.12.2026)
+
+- Телепорт в новое место и «Случайное место» больше не останавливают сервер: земля создаётся в фоне, ты переносишься, когда она готова. Погиб или вышел, пока место грузится: перенос отменён.
+- Карта, перенесённая из FTB Chunks, больше не теряет куски вокруг тебя, если перенос начался сразу после входа.
+- Подсветка биомов появляется всегда, даже если быстро переключать её с одного предмета на другой.
+- «Дом здесь» на карте: если телепорт с карты тебе закрыт правилом сервера, дом ставится не дальше 128 блоков от тебя, дальше пункт серый. Командой на месте дом ставится везде, прежние дома остаются.
+- Место с неправильными координатами сервер не принимает.
+- Чанки слизней на карте лиловые и бледнее: зелёные было легко принять за занятую землю.
+- «Точек пока нет» больше не стоит под списком, где уже есть дом или «Назад».
+- EN: Teleporting to a new place and "Random place" no longer stop the server: the land is made in the background and you are moved once it is ready. If you die or leave while it loads, the teleport is cancelled.
+- EN: A map moved from FTB Chunks no longer loses the parts around you when the move starts right after joining.
+- EN: The biome highlight always shows up, even when you switch it quickly from one item to another.
+- EN: "Home here" on the map: when the server's rule doesn't let you teleport from the map, a home can be at most 128 blocks away from you; further away the item is grey. The command still sets a home anywhere you stand, and existing homes stay.
+- EN: The server rejects places with broken coordinates.
+- EN: Slime chunks on the map are lilac and paler: the green ones were easy to take for claimed land.
+- EN: "No points yet" no longer stands under a list that already has a home or "Back".
+
 ## 0.2.26 (24.12.2026)
 
 - Панель дома: строка «Пауза» со значением «10 с». Ближе трёх метров до места написано «рядом», без «0 м · на восток».

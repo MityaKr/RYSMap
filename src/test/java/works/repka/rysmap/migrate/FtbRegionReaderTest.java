@@ -10,15 +10,19 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import works.repka.rysmap.tile.DimensionMap;
 import works.repka.rysmap.tile.Palette;
 import works.repka.rysmap.tile.RegionData;
 import works.repka.rysmap.tile.RegionFile;
+import works.repka.rysmap.world.MapStore;
+import works.repka.rysmap.world.WorldKey;
 
 /** Заготовка того же формата, что у FTB Chunks 2101.1.22, собирается в тесте: в git настоящих файлов нет. */
 class FtbRegionReaderTest {
@@ -90,6 +94,25 @@ class FtbRegionReaderTest {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         ImageIO.write(img, "png", out);
         return out.toByteArray();
+    }
+
+    /**
+     * Порядок «чанк спросил индекс, переезд записал регион, пришёл первый снимок» (24.12): снимок дописывает перенесённый
+     * регион, а не затирает его пустым.
+     */
+    @Test
+    void snapshotAfterImportKeepsImportedChunks() throws IOException {
+        Path zip = world.resolve("minecraft_overworld/0EA5F-0EA62.zip");
+        Files.write(zip, region(false, 3));
+        MapStore store = new MapStore(dir.resolve("rysmap"), WorldKey.singleplayer("Test"));
+        DimensionMap map = new DimensionMap(store, "minecraft:overworld", null, 9, new ConcurrentHashMap<>(), s -> {});
+        map.index(-1, 2);
+        assertEquals(2, map.importFtb(FtbRegionReader.read(zip), FtbRegionReader.open(world)));
+        map.write(-1, 2).mark(5, 5, 1_800_000_000);
+        map.close();
+        RegionData r = RegionFile.readSurface(store.region("minecraft:overworld", -1, 2), -1, 2);
+        assertTrue(r.has(5, 5), "новый снимок");
+        assertTrue(r.has(1, 2) && r.has(31, 0), "перенесённые чанки на месте");
     }
 
     @Test

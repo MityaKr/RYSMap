@@ -401,7 +401,8 @@ public final class MapScreen extends KeyedScreen {
         hits.clip(listTop, listBottom);
         float ly = listTop - scroll;
         ly = drawPlaces(g, t, placeRows, x0, rw, ly, player, mx, my);
-        if (mine.isEmpty() && deaths.isEmpty()) {
+        // выше уже стоят дома, места или «Назад»: список не пустой, сказать нечего
+        if (mine.isEmpty() && deaths.isEmpty() && placeRows.isEmpty()) {
             Draw.label(g, Component.translatable("rysmap.screen.points.empty").getString(), x0 + 4, ly + 6, 11, Weight.REGULAR, t.c("text.dim"));
         }
         ly = group(g, t, Component.translatable("rysmap.screen.points.mine").getString(), mine, x0, rw, ly, player, mx, my);
@@ -2354,7 +2355,11 @@ public final class MapScreen extends KeyedScreen {
             .icon(Icons.Shape.SAVE).order(990).run(s -> exportPng(false)).build());
         items.add(MapApi.MenuItem.builder(ResourceLocation.fromNamespaceAndPath("rysmap", "copy"), Component.translatable("rysmap.menu.copy"))
             .icon(Icons.Shape.COPY).order(1000).run(s -> Minecraft.getInstance().keyboardHandler.setClipboard(s.x() + " " + s.y() + " " + s.z())).build());
-        menu = buildMenu(x, y, spot, items, null, java.util.Map.of());
+        // серый «Дом здесь» говорит, почему он серый
+        java.util.Map<ResourceLocation, String> hints = works.repka.rysmap.client.PlacesLayer.homeInReach(spot) ? java.util.Map.of()
+            : java.util.Map.of(works.repka.rysmap.client.PlacesLayer.HOME_HERE,
+                Component.translatable("rysmap.menu.home_here.near", works.repka.rysmap.places.HomeReach.NEAR).getString());
+        menu = buildMenu(x, y, spot, items, null, hints);
     }
 
     /** Печатают в поиске, в окне точки или в поле чужой вкладки. */

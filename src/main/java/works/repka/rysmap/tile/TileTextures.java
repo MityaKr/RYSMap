@@ -218,6 +218,14 @@ public final class TileTextures {
 
     // ---- приём от рабочего потока ----
 
+    /** Ответ на заказ пришёл, но уже не нужен (подсветка сменилась): место в очереди заказов освобождается. */
+    public void drop(Pixels p) {
+        inFlight = Math.max(0, inFlight - 1);
+        Tile t = find(p.dimension(), p.regionX(), p.regionZ());
+        // заказ без ответа навсегда оставил бы регион без текстуры: следующий кадр закажет её заново
+        if (t != null && t.state == REQUESTED) tiles.get(p.dimension()).remove(RegionData.key(p.regionX(), p.regionZ()));
+    }
+
     public void accept(Pixels p) {
         inFlight = Math.max(0, inFlight - 1);
         Tile t = find(p.dimension(), p.regionX(), p.regionZ());

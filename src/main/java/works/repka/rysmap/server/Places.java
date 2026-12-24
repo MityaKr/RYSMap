@@ -19,6 +19,7 @@ import works.repka.ryscore.claims.ClaimsApi;
 import works.repka.ryscore.perm.Roles;
 import works.repka.ryscore.team.TeamsApi;
 import works.repka.ryscore.travel.TravelApi;
+import works.repka.rysmap.places.HomeReach;
 import works.repka.rysmap.places.PlaceBook;
 import works.repka.rysmap.places.PlaceNames;
 import works.repka.rysmap.places.PlaceRules;
@@ -127,6 +128,9 @@ public final class Places {
         place.at = System.currentTimeMillis();
         ResourceLocation d = dim(place.dim);
         if (d == null) return Reply.fail(Component.translatable("rysmap.place.bad_dimension", place.dim));
+        // с карты без права телепорта дом ставится только рядом: иначе «Дом здесь» и «Домой» обходят правило телепорта
+        if (at != null && !HomeReach.allowed(MapServer.op(p) || MapServer.canTeleport(p), d.equals(p.level().dimension().location()), p.getX(), p.getZ(), place.x, place.z))
+            return Reply.fail(Component.translatable("rysmap.place.home_far", HomeReach.NEAR));
         Component no = cannotSettle(p, ResourceKey.create(Registries.DIMENSION, d), BlockPos.containing(place.x, place.y, place.z));
         if (no != null) return Reply.fail(no);
         int limit = MapServer.rules().places.homes;

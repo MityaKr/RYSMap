@@ -64,6 +64,13 @@ neoForge {
             systemProperty 'rysmap.ftbEssentials', project.findProperty('ftbEssentials') ?: project.file('../../_shared/_saved/fixtures/ftb-2026-11-18/world/ftbessentials').absolutePath
             programArguments.addAll '--width', '1280', '--height', '800'
         }
+        // Тестовый сервер без окна (runGameTestServer): телепорт в несозданный чанк не держит главный поток (TravelGameTests).
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run-gametest')
+            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+            jvmArgument '-Xmx2G'
+        }
     }
 }
 

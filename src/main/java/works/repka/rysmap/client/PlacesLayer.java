@@ -15,6 +15,7 @@ import org.jetbrains.annotations.Nullable;
 import works.repka.ryscore.map.MapApi;
 import works.repka.ryscore.ui.Icons;
 import works.repka.rysmap.RYSMap;
+import works.repka.rysmap.places.HomeReach;
 import works.repka.rysmap.places.PlaceRules;
 import works.repka.rysmap.point.PointStore;
 import works.repka.rysmap.point.PointsLayer;
@@ -333,12 +334,20 @@ public final class PlacesLayer implements MapApi.Layer {
             s.x() + 0.5, s.z() + 0.5);
     }
 
+    /** Поставит ли сервер дом с карты в этой точке: без права телепорта только рядом с игроком ({@link HomeReach}). */
+    public static boolean homeInReach(MapApi.Spot s) {
+        LocalPlayer me = Minecraft.getInstance().player;
+        return me != null && HomeReach.allowed(ServerRules.op() || ServerRules.teleportAllowed(), me.level().dimension().equals(s.dimension()),
+            me.getX(), me.getZ(), s.x() + 0.5, s.z() + 0.5);
+    }
+
     /** Слой и пункты меню: при запуске клиента. */
     public static void register() {
         MapApi api = MapApi.get();
         api.layer(new PlacesLayer());
         api.menu(MapApi.MenuItem.builder(HOME_HERE, Component.translatable("rysmap.menu.home_here")).icon(Icons.Shape.HOME).order(5)
             .visible(s -> PlacesClient.data().present && PlacesClient.data().allowed(PlaceRules.Fn.HOME))
+            .enabled(PlacesLayer::homeInReach)
             .run(s -> {
                 PlacesClient.Data d = PlacesClient.data();
                 JsonObject o = PlacesClient.at(s.dimension(), s.x() + 0.5, s.y(), s.z() + 0.5);

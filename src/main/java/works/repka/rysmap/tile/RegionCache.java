@@ -68,6 +68,11 @@ public final class RegionCache {
         return r;
     }
 
+    /** Файл региона записан мимо кэша (переезд с FTB): память о том, что его нет, больше не верна. */
+    public void written(int regionX, int regionZ) {
+        absent.remove(RegionData.key(regionX, regionZ));
+    }
+
     /** Только то, что уже в памяти: пекарю для теней соседа, без обращения к диску. */
     public @Nullable RegionData peek(int regionX, int regionZ) {
         return loaded.get(RegionData.key(regionX, regionZ));

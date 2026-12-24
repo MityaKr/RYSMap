@@ -47,6 +47,11 @@ public final class PlaceBook {
         public String byName = "";
         public long at;
 
+        /** Координаты настоящие: NaN и бесконечность из поддельного пакета до телепорта не доходят. */
+        public boolean finite() {
+            return Double.isFinite(x) && Double.isFinite(y) && Double.isFinite(z);
+        }
+
         public Place copy() {
             Place p = new Place();
             p.name = name;

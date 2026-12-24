@@ -2,14 +2,10 @@ package works.repka.rysmap.server;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 import java.util.function.IntFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -18,7 +14,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
 import org.jetbrains.annotations.Nullable;
 import works.repka.ryscore.claims.ClaimsApi;
 import works.repka.ryscore.perm.Roles;
@@ -46,7 +41,10 @@ public final class Travel implements TravelApi {
     static final String MAP_KEY = "map";
     /** Сколько переносов одновременно ждут загрузки на всём сервере. */
     private static final int MAX_PENDING = 6;
-    private static final TicketType<ChunkPos> TICKET = TicketType.create("rysmap_travel", java.util.Comparator.comparingLong(ChunkPos::toLong), 200);
+    /** Сколько ждать чанки места, нс. */
+    private static final long LOAD_NANOS = 15_000_000_000L;
+    /** Ключ билета свой у каждой загрузки: чужая загрузка того же чанка его не снимет. Срока в тиках нет, снимает {@link #release}. */
+    private static final TicketType<Long> TICKET = TicketType.create("rysmap_travel", Long::compare);
 
     /** Чем кончился перенос: для телепорта с карты (пакет {@code TeleportResult}) и команд. */
     public interface Done {
@@ -63,7 +61,9 @@ public final class Travel implements TravelApi {
 
     private final Cooldowns cooldowns = new Cooldowns();
     private final Map<UUID, Warmup> warmups = new HashMap<>();
-    private final Set<UUID> pending = new HashSet<>();
+    /** Переносы, которые ждут чанков места ({@link #tickLoading}). */
+    private final Map<UUID, Loading> pending = new HashMap<>();
+    private long loads;
     /** Когда игрока последний раз ранил другой игрок, мс. */
     private final Map<UUID, Long> pvp = new HashMap<>();
 
@@ -264,6 +264,7 @@ public final class Travel implements TravelApi {
     record Warmup(Trip trip, boolean column, @Nullable Done done, @Nullable IntFunction<int[]> retry, net.minecraft.world.phys.Vec3 from, int at) {}
 
     void tick(MinecraftServer server) {
+        tickLoading(server);
         if (warmups.isEmpty()) return;
         boolean move = MapServer.rules().places.moveCancels;
         Iterator<Map.Entry<UUID, Warmup>> it = warmups.entrySet().iterator();
@@ -333,6 +334,13 @@ public final class Travel implements TravelApi {
     Res start(ServerPlayer player, Trip trip, ServerLevel level, boolean column, @Nullable Done done, @Nullable IntFunction<int[]> retry) {
         MinecraftServer server = player.getServer();
         if (server == null) return new Res(Result.denied(Component.empty()), "state");
+        // прежний перенос ещё ждёт чанков: второй не начинается, иначе игрока унесёт дважды; персонал его отменяет
+        if (pending.containsKey(player.getUUID())) {
+            if (!trip.skipSafeSpot() && !trip.reason().equals(Reason.STAFF)) return new Res(Result.denied(Component.translatable("rysmap.tp.busy")), "busy");
+            Loading old = pending.remove(player.getUUID());
+            release(old);
+            fail(player, old.done, Component.translatable("rysmap.tp.busy"), "busy");
+        }
         if (trip.skipSafeSpot()) {
             arrive(player, trip, level, trip.spot().x(), trip.spot().y(), trip.spot().z(), done);
             return Res.of(Result.done());
@@ -342,7 +350,7 @@ public final class Travel implements TravelApi {
             Res r = land(player, trip, level, column, x, z, done, retry, 0);
             return r;
         }
-        if (pending.contains(player.getUUID()) || pending.size() >= MAX_PENDING) return new Res(Result.denied(Component.translatable("rysmap.tp.busy")), "busy");
+        if (pending.size() >= MAX_PENDING) return new Res(Result.denied(Component.translatable("rysmap.tp.busy")), "busy");
         load(player, trip, level, column, x, z, done, retry, 0);
         return Res.of(Result.done());
     }
@@ -355,42 +363,62 @@ public final class Travel implements TravelApi {
         return true;
     }
 
-    /** Чанки грузятся и при нужде создаются асинхронно под тикетом; главный поток не ждёт. */
+    /** Перенос ждёт чанков места под билетом {@code ticket} до {@code until} ({@link System#nanoTime}). */
+    private record Loading(Trip trip, ServerLevel level, boolean column, int x, int z, @Nullable Done done, @Nullable IntFunction<int[]> retry,
+                           int attempt, long ticket, List<ChunkPos> held, long until) {}
+
+    /**
+     * Просит чанки места билетом: игра грузит и при нужде создаёт их сама в своих потоках, готовность смотрит
+     * {@link #tickLoading}. {@code getChunkFuture} здесь нельзя: из главного потока он ждёт готовности чанка и держит
+     * весь сервер.
+     */
     private void load(ServerPlayer player, Trip trip, ServerLevel level, boolean column, int x, int z, @Nullable Done done,
                       @Nullable IntFunction<int[]> retry, int attempt) {
-        MinecraftServer server = level.getServer();
         int r = SafeSpot.RADIUS;
-        List<CompletableFuture<?>> loads = new ArrayList<>();
+        long ticket = ++loads;
         List<ChunkPos> held = new ArrayList<>();
         for (int cz = (z - r) >> 4; cz <= (z + r) >> 4; cz++) {
             for (int cx = (x - r) >> 4; cx <= (x + r) >> 4; cx++) {
                 ChunkPos cp = new ChunkPos(cx, cz);
-                level.getChunkSource().addRegionTicket(TICKET, cp, 1, cp);
+                level.getChunkSource().addRegionTicket(TICKET, cp, 1, ticket);
                 held.add(cp);
-                loads.add(level.getChunkSource().getChunkFuture(cx, cz, ChunkStatus.FULL, true));
             }
         }
-        UUID id = player.getUUID();
-        pending.add(id);
-        CompletableFuture.allOf(loads.toArray(new CompletableFuture[0])).orTimeout(15, TimeUnit.SECONDS).whenCompleteAsync((v, err) -> {
-            pending.remove(id);
+        pending.put(player.getUUID(), new Loading(trip, level, column, x, z, done, retry, attempt, ticket, held, System.nanoTime() + LOAD_NANOS));
+    }
+
+    private static void release(Loading l) {
+        for (ChunkPos cp : l.held) l.level.getChunkSource().removeRegionTicket(TICKET, cp, 1, l.ticket);
+    }
+
+    /** Раз в тик: чьи чанки готовы, тот переносится; вышедший, погибший и не дождавшийся срока снимаются. */
+    private void tickLoading(MinecraftServer server) {
+        if (pending.isEmpty()) return;
+        for (Map.Entry<UUID, Loading> e : List.copyOf(pending.entrySet())) {
+            UUID id = e.getKey();
+            Loading l = e.getValue();
             ServerPlayer p = server.getPlayerList().getPlayer(id);
+            boolean ready = loaded(l.level, l.x, l.z);
+            if (p != null && p.isAlive() && !ready && System.nanoTime() - l.until < 0) continue;
+            pending.remove(id);
             try {
-                if (p == null) return;
-                if (err != null) {
-                    if (trip.reason().equals(Reason.MAP)) mark(p, MAP_KEY);
-                    fail(p, done, Component.translatable("rysmap.tp.unsafe"), "unsafe");
-                    return;
+                if (p == null) continue;
+                if (!p.isAlive()) {
+                    fail(p, l.done, Component.translatable("rysmap.tp.state"), "state");
+                } else if (!ready) {
+                    if (l.trip.reason().equals(Reason.MAP)) mark(p, MAP_KEY);
+                    fail(p, l.done, Component.translatable("rysmap.tp.unsafe"), "unsafe");
+                } else {
+                    Res res = land(p, l.trip, l.level, l.column, l.x, l.z, l.done, l.retry, l.attempt);
+                    if (!res.result().ok()) fail(p, l.done, res.result().message(), res.code());
                 }
-                Res res = land(p, trip, level, column, x, z, done, retry, attempt);
-                if (!res.result().ok()) fail(p, done, res.result().message(), res.code());
-            } catch (RuntimeException e) {
-                RYSMap.LOG.warn("[rysmap] transfer {} failed: {}", p == null ? id : p.getGameProfile().getName(), e.toString());
-                if (p != null) fail(p, done, Component.translatable("rysmap.tp.unsafe"), "unsafe");
+            } catch (RuntimeException ex) {
+                RYSMap.LOG.warn("[rysmap] transfer {} failed: {}", p.getGameProfile().getName(), ex.toString());
+                fail(p, l.done, Component.translatable("rysmap.tp.unsafe"), "unsafe");
             } finally {
-                for (ChunkPos cp : held) level.getChunkSource().removeRegionTicket(TICKET, cp, 1, cp);
+                release(l);
             }
-        }, server);
+        }
     }
 
     /** Чанки загружены: поиск места и перенос. Главный поток. */

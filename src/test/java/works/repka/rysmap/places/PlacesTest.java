@@ -128,6 +128,17 @@ class PlacesTest {
     }
 
     @Test
+    void fakeCoordinatesAreNotFinite() {
+        PlaceBook.Place p = new PlaceBook.Place();
+        assertTrue(p.finite());
+        p.z = Double.NaN;
+        assertFalse(p.finite());
+        p.z = 0;
+        p.y = Double.parseDouble("1e400");
+        assertFalse(p.finite());
+    }
+
+    @Test
     void placesRenameKeepsOrder() {
         PlaceBook b = new PlaceBook();
         b.setPlace(place("cave", 1));

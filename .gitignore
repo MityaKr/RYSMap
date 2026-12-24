@@ -8,4 +8,5 @@ _stale/
 .vscode/
 out/
 run-server/
+run-gametest/
 run-duo/

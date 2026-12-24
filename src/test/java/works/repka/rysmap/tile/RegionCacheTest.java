@@ -72,6 +72,18 @@ class RegionCacheTest {
         assertSame(created, cache.get(5, 5));
     }
 
+    /** Регион записан на диск мимо кэша после того, как кэш запомнил «файла нет»: дальше читается с диска, а не создаётся пустым. */
+    @Test
+    void writtenPastTheCacheIsSeen() throws IOException {
+        FakeStore store = new FakeStore();
+        RegionCache cache = new RegionCache(store, 9);
+        assertNull(cache.get(5, 5));
+        RegionData moved = new RegionData(5, 5);
+        store.save(moved);
+        cache.written(5, 5);
+        assertSame(moved, cache.getOrCreate(5, 5));
+    }
+
     @Test
     void cleanRegionsAreNotRewritten() throws IOException {
         FakeStore store = new FakeStore();
