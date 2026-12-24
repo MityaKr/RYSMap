@@ -183,6 +183,10 @@ public final class MapAutoTest {
             PlacesAutoTest.build();
             return;
         }
+        if ("words".equals(System.getProperty("rysmap.autotest"))) {
+            WordsAutoTest.build();
+            return;
+        }
         if ("wheel".equals(System.getProperty("rysmap.autotest"))) {
             WheelAutoTest.build();
             return;

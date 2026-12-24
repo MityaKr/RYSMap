@@ -244,7 +244,7 @@ public final class PlacesLayer implements MapApi.Layer {
         LocalPlayer me = Minecraft.getInstance().player;
         if (me != null && me.level().dimension().location().toString().equals(p.dim())) {
             double dx = p.x() - me.getX(), dz = p.z() - me.getZ();
-            b.row(Component.translatable("rysmap.place.panel.from_here"), Component.literal(Words.distance(Math.sqrt(dx * dx + dz * dz)) + " · " + Words.direction(dx, dz)));
+            b.row(Component.translatable("rysmap.place.panel.from_here"), Component.literal(Words.fromHere(dx, dz)));
         }
         b.row(Component.translatable("rysmap.point.dimension"), Component.literal(works.repka.rysmap.screen.MapScreen.dimensionName(p.dim())));
         int[] pair = works.repka.rysmap.point.Portal.toOther(p.dim(), (int) Math.floor(p.x()), (int) Math.floor(p.z()));
@@ -252,9 +252,10 @@ public final class PlacesLayer implements MapApi.Layer {
             Component.literal(works.repka.rysmap.hud.Minimap.group(pair[0]) + " · " + works.repka.rysmap.hud.Minimap.group(pair[1])));
         String why = blocked(p);
         int pause = d.rules.row(fn(p)).pause;
-        String tp = why != null ? why : pause > 0 ? Component.translatable("rysmap.place.panel.pause", pause).getString()
-            : Component.translatable("rysmap.place.panel.free").getString();
-        b.row(Component.translatable("rysmap.place.panel.teleport"), Component.literal(tp));
+        // телепорт открыт: строка о паузе (сам телепорт стоит кнопкой ниже); закрыт: кнопки нет, строка говорит почему
+        if (why != null) b.row(Component.translatable("rysmap.place.panel.teleport"), Component.literal(why));
+        else b.row(Component.translatable("rysmap.place.panel.pause"),
+            pause > 0 ? Component.literal(Words.seconds(pause)) : Component.translatable("rysmap.place.panel.free"));
         if (p.kind().equals("place") && d.manage)
             b.row(Component.translatable("rysmap.place.panel.vis"), Component.translatable("rysmap.place.vis." + p.vis()));
         ResourceLocation action = PlaceActions.actionId(p);

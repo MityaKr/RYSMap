@@ -40,7 +40,7 @@ import works.repka.rysmap.screen.MapScreen;
  * Вход на настоящий сервер RepYS с RYSClaims ({@code gradlew runAutotest -Pautotest=server -PrunDir=run-repys
  * -Pplan=<plan.json>}): игровая папка это копия клиента сборки (моды в {@code run-repys/mods}, RYSClaims там jar).
  * План лежит в JSON: адрес, ожидаемый ключ мира, точки базы и чужой земли. Проверки: ключ мира из MapHello, шаг
- * {@code map} перенёс точки FTB, слой «Участки», строка «чья земля», окно «Земля», подписи в мире, отказ сломать блок,
+ * {@code map} перенёс точки FTB, слой «Земля», строка «чья земля», окно «Земля», подписи в мире, отказ сломать блок,
  * открыть сундук и дёрнуть рычаг на чужой земле (замок у прицела), своя земля с прогрузкой. Сервер останавливают
  * снаружи, клиент выходит сам после разрыва. Игрок оператор, обход защиты не включается.
  */
@@ -195,7 +195,7 @@ final class ServerAutoTest {
             MapAutoTest.limit = 20 * 240;
         }, 2);
 
-        // база VENIK: строка под миникартой, окно «Земля», карта со слоем «Участки»
+        // база VENIK: строка под миникартой, окно «Земля», карта со слоем «Земля»
         step("to base", () -> fly(), 2);
         step("to base tp", () -> cmd("tp @s " + i(base, "x") + " " + i(base, "y") + " " + i(base, "z") + " 0 30"), 200);
         when("base land", () -> !landAt(mc().level, i(base, "x"), i(base, "z")).isEmpty(), () -> {
@@ -222,7 +222,7 @@ final class ServerAutoTest {
             mc().setScreen(null);
             boolean layer = false;
             for (MapApi.Layer l : MapApi.layers()) if (l.id().toString().equals("rysclaims:claims")) layer = Layers.visible(l);
-            check("слой «Участки» есть и включён", layer);
+            check("слой «Земля» есть и включён", layer);
             MapScreen.open();
         }, 80);
         shot("map_base");

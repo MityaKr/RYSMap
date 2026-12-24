@@ -659,7 +659,7 @@ public final class MapScreen extends KeyedScreen {
             LocalPlayer me = Minecraft.getInstance().player;
             if (me != null && me.level().dimension().equals(dimension)) {
                 double dx = hoverDot.x() - me.getX(), dz = hoverDot.z() - me.getZ();
-                lines.add(Words.distance(Math.sqrt(dx * dx + dz * dz)) + " · " + Words.direction(dx, dz));
+                lines.add(Words.fromHere(dx, dz));
             }
             if (hoverDot.kind() == works.repka.rysmap.hud.Entities.Kind.TEAM) lines.add(Component.translatable("rysmap.entity.team").getString());
             if (hoverDot.player()) lines.add(Component.translatable("rysmap.entity.track").getString());
@@ -1422,7 +1422,7 @@ public final class MapScreen extends KeyedScreen {
 
     /**
      * Полоса «Мира» сверху полотна (0.2.12, вариант 5 автора 20.11; макеты {@code 10}, {@code 21}, {@code 22}): справа от
-     * «Обзор | Приват» плашка со списком измерения и «Поверхность | Пещеры» (в Нижнем мире «Срез | Этажи»), под ней
+     * «Обзор | Занять» плашка со списком измерения и «Поверхность | Пещеры» (в Нижнем мире «Срез | Этажи»), под ней
      * строка этажа со стрелками, когда включены пещеры. Сервер может выключить пещеры: сегмент тогда серый с подсказкой.
      * Где что встаёт и что уступает место, решает {@link WorldBar}.
      */
@@ -1479,7 +1479,7 @@ public final class MapScreen extends KeyedScreen {
         barBottom = plan.bottom();
     }
 
-    /** Подложка плашки на полотне: как у «Обзор | Приват»; нажатия мимо кнопок плашки не уходят в полотно. */
+    /** Подложка плашки на полотне: как у «Обзор | Занять»; нажатия мимо кнопок плашки не уходят в полотно. */
     private void barPlate(GuiGraphics g, Theme t, int x, int y, int w, int h) {
         barBoxes.add(new int[]{x, y, w, h});
         hits.add(x, y, w, h, b -> {});

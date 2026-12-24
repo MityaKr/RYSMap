@@ -22,6 +22,18 @@ public final class Words {
         return Component.translatable("rysmap.kilometers", String.format(java.util.Locale.ROOT, "%.1f", blocks / 1000).replace('.', ',')).getString();
     }
 
+    /** Где это от игрока: «190 м · на восток», ближе трёх метров «рядом» (направление там ничего не значит). */
+    public static String fromHere(double dx, double dz) {
+        double d = Math.sqrt(dx * dx + dz * dz);
+        return d < 3 ? Component.translatable("rysmap.point.here").getString() : distance(d) + " · " + direction(dx, dz);
+    }
+
+    /** Срок правила: «10 с», «5 мин». */
+    public static String seconds(int s) {
+        if (s >= 60 && s % 60 == 0) return s / 60 + " " + Component.translatable("rysmap.settings.places.m").getString();
+        return s + " " + Component.translatable("rysmap.settings.places.s").getString();
+    }
+
     /** Сторона света от {@code dx, dz} (север это −Z): «на восток». */
     public static String direction(double dx, double dz) {
         String[] keys = {"east", "southeast", "south", "southwest", "west", "northwest", "north", "northeast"};

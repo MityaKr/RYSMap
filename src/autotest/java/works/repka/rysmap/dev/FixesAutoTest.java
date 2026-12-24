@@ -53,7 +53,7 @@ final class FixesAutoTest {
     /** Земля 5×4 чанка вокруг базы одной группой: как у RYSClaims. */
     static final class Land implements MapApi.Layer, MapApi.Areas {
         @Override public ResourceLocation id() { return LAYER; }
-        @Override public Component name() { return Component.literal("Участки (тест)"); }
+        @Override public Component name() { return Component.literal("Земля (тест)"); }
         @Override public Icons.Shape icon() { return Icons.Shape.SHIELD; }
         @Override public int order() { return 20; }
         @Override public long revision() { return 1; }
@@ -73,7 +73,7 @@ final class FixesAutoTest {
     /** Режим мода: сетка чанков и панель справа. */
     static final class TestMode implements MapApi.Mode {
         @Override public ResourceLocation id() { return ResourceLocation.fromNamespaceAndPath(RYSMap.MODID, "autotest_mode"); }
-        @Override public Component name() { return Component.literal("Приват"); }
+        @Override public Component name() { return Component.literal("Занять"); }
         @Override public Icons.Shape icon() { return Icons.Shape.SHIELD; }
 
         @Override

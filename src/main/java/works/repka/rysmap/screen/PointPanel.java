@@ -65,9 +65,8 @@ final class PointPanel {
         String coords = Minimap.group(p.x) + " · " + Minimap.group(p.y) + " · " + Minimap.group(p.z);
         rows.add(new String[]{Component.translatable("rysmap.point.coords").getString(), coords, "copy"});
         if (player != null && player.level().dimension().location().toString().equals(p.dimension)) {
-            double dx = p.x + 0.5 - player.getX(), dz = p.z + 0.5 - player.getZ(), d = Math.sqrt(dx * dx + dz * dz);
-            String where = d < 3 ? Component.translatable("rysmap.point.here").getString() : Words.distance(d) + " · " + Words.direction(dx, dz);
-            rows.add(new String[]{Component.translatable("rysmap.point.from_here").getString(), where, null});
+            double dx = p.x + 0.5 - player.getX(), dz = p.z + 0.5 - player.getZ();
+            rows.add(new String[]{Component.translatable("rysmap.point.from_here").getString(), Words.fromHere(dx, dz), null});
         }
         rows.add(new String[]{Component.translatable("rysmap.point.dimension").getString(), MapScreen.dimensionName(p.dimension), null});
         if (p.dimension.equals("minecraft:overworld")) {

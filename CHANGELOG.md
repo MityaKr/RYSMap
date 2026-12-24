@@ -1,5 +1,16 @@
 # Изменения RYSMap
 
+## 0.2.26 (24.12.2026)
+
+- Панель дома: строка «Пауза» со значением «10 с». Ближе трёх метров до места написано «рядом», без «0 м · на восток».
+- Настройки «Телепорт»: у ячеек стрелки ‹ › по краям, левая возвращает прошлое значение. Щелчок и правая кнопка по ячейке работают как раньше. В теме игры значения в ячейках снова читаются.
+- Настройки «Сервер»: примечание у «Чужих игроков на карте» помещается целиком.
+- Нужно ядро RYSCore 1.31.1.
+- EN: The home panel has a "Cooldown" row with a plain "10 s". Closer than three metres a place is "right here" instead of "0 m · to the east".
+- EN: "Teleport" settings: the cells have ‹ › arrows at the edges, the left one goes back. Clicking and right-clicking a cell work as before. In the vanilla theme the values are readable again.
+- EN: "Server" settings: the note about other players on the map fits.
+- EN: Requires RYSCore 1.31.1.
+
 ## 0.2.25 (24.12.2026)
 
 - В шапке карты имя сервера вместо «Сервер Minecraft»: из списка серверов, а если там его нет, из приветствия сервера. Нет и его: просто «Карта».
