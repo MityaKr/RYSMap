@@ -3,6 +3,7 @@ package works.repka.rysmap.dev;
 import java.lang.reflect.Field;
 import java.util.Collection;
 import java.util.Map;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -92,6 +93,22 @@ public final class TravelGameTests {
                 throw new IllegalStateException(e);
             }
         });
+    }
+
+    /** Спящий сначала просыпается и только потом переносится: иначе «Покинуть кровать» вернёт его к кровати. */
+    @GameTest(template = "empty", batch = "travel_bed")
+    public static void sleeperWakesUp(GameTestHelper h) {
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        BlockPos bed = h.absolutePos(new BlockPos(1, 1, 1));
+        p.startSleeping(bed);
+        h.assertTrue(p.isSleeping(), "sleeps");
+        double x = bed.getX() + 40.5, y = bed.getY() + 5, z = bed.getZ() + 0.5;
+        TravelApi.Result r = TravelApi.get().teleport(p, TravelApi.Trip.to(TravelApi.Spot.of(h.getLevel(), x, y, z)).reason(TravelApi.Reason.STAFF)
+            .skipCooldown().skipWarmup().skipClaims().skipSafeSpot().build());
+        boolean awake = !p.isSleeping(), there = p.position().distanceToSqr(x, y, z) < 1;
+        leave(p);
+        h.assertTrue(r.ok() && awake && there, "awake " + awake + ", there " + there);
+        h.succeed();
     }
 
     /** Игрок вышел, пока чанк создаётся: загрузка снята. */

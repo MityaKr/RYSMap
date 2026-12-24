@@ -323,6 +323,8 @@
   "rysmap.travel.hurt": "Урон отменил телепорт.",
   "rysmap.travel.moved": "Движение отменило телепорт.",
   "rysmap.travel.no_random": "Не нашлось свободного безопасного места, попробуй ещё раз.",
+  "rysmap.travel.loading": "Место загружается, подожди",
+  "rysmap.travel.loading_random": "Случайное место: ищу землю",
   "rysmap.travel.warmup_chat": "%s: телепорт через %s с, урон отменит.",
   "rysmap.travel.warmup_title": "Телепорт через %s с",
   "rysmap.travel.warmup_to": "%s через %s с",

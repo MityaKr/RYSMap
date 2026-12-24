@@ -2,9 +2,11 @@ package works.repka.rysmap.server;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.IntFunction;
 import net.minecraft.core.BlockPos;
@@ -43,6 +45,8 @@ public final class Travel implements TravelApi {
     private static final int MAX_PENDING = 6;
     /** Сколько ждать чанки места, нс. */
     private static final long LOAD_NANOS = 15_000_000_000L;
+    /** Место грузится дольше этого, нс: игроку уходит строка «место загружается» ({@link #tellLoading}). Быстрая загрузка молчит. */
+    private static final long TELL_NANOS = 500_000_000L;
     /** Ключ билета свой у каждой загрузки: чужая загрузка того же чанка его не снимет. Срока в тиках нет, снимает {@link #release}. */
     private static final TicketType<Long> TICKET = TicketType.create("rysmap_travel", Long::compare);
 
@@ -64,6 +68,10 @@ public final class Travel implements TravelApi {
     /** Переносы, которые ждут чанков места ({@link #tickLoading}). */
     private final Map<UUID, Loading> pending = new HashMap<>();
     private long loads;
+    /** С какого момента игрок ждёт место ({@link System#nanoTime}); следующие попытки случайного места счёт не сбрасывают. */
+    private final Map<UUID, Long> waitSince = new HashMap<>();
+    /** Кому сказано, что место загружается. */
+    private final Set<UUID> told = new HashSet<>();
     /** Когда игрока последний раз ранил другой игрок, мс. */
     private final Map<UUID, Long> pvp = new HashMap<>();
 
@@ -73,6 +81,8 @@ public final class Travel implements TravelApi {
         cooldowns.clear();
         warmups.clear();
         pending.clear();
+        waitSince.clear();
+        told.clear();
         pvp.clear();
     }
 
@@ -340,6 +350,7 @@ public final class Travel implements TravelApi {
             Loading old = pending.remove(player.getUUID());
             release(old);
             fail(player, old.done, Component.translatable("rysmap.tp.busy"), "busy");
+            endLoading(player.getUUID(), player);
         }
         if (trip.skipSafeSpot()) {
             arrive(player, trip, level, trip.spot().x(), trip.spot().y(), trip.spot().z(), done);
@@ -385,6 +396,21 @@ public final class Travel implements TravelApi {
             }
         }
         pending.put(player.getUUID(), new Loading(trip, level, column, x, z, done, retry, attempt, ticket, held, System.nanoTime() + LOAD_NANOS));
+        waitSince.putIfAbsent(player.getUUID(), System.nanoTime());
+    }
+
+    /** Ждёт дольше {@link #TELL_NANOS}: одна строка «место загружается», иначе кажется, что кнопка не сработала. */
+    private void tellLoading(ServerPlayer player, Trip trip) {
+        Long since = waitSince.get(player.getUUID());
+        if (since == null || System.nanoTime() - since < TELL_NANOS || !told.add(player.getUUID())) return;
+        PlacesServer.note(player, PlacesServer.Note.LOADING, Component.translatable("rysmap.tp.busy"), 0, trip.reason().id());
+    }
+
+    /** Ожидание кончилось (перенёсся, отказ, вышел), новой попытки нет: строка «место загружается» гаснет. */
+    private void endLoading(UUID id, @Nullable ServerPlayer player) {
+        if (pending.containsKey(id)) return;
+        waitSince.remove(id);
+        if (told.remove(id) && player != null) PlacesServer.note(player, PlacesServer.Note.LOADING, Component.empty(), 0, "");
     }
 
     private static void release(Loading l) {
@@ -399,7 +425,10 @@ public final class Travel implements TravelApi {
             Loading l = e.getValue();
             ServerPlayer p = server.getPlayerList().getPlayer(id);
             boolean ready = loaded(l.level, l.x, l.z);
-            if (p != null && p.isAlive() && !ready && System.nanoTime() - l.until < 0) continue;
+            if (p != null && p.isAlive() && !ready && System.nanoTime() - l.until < 0) {
+                tellLoading(p, l.trip);
+                continue;
+            }
             pending.remove(id);
             try {
                 if (p == null) continue;
@@ -417,6 +446,7 @@ public final class Travel implements TravelApi {
                 fail(p, l.done, Component.translatable("rysmap.tp.unsafe"), "unsafe");
             } finally {
                 release(l);
+                endLoading(id, p);
             }
         }
     }
@@ -464,6 +494,8 @@ public final class Travel implements TravelApi {
     }
 
     private void arrive(ServerPlayer player, Trip trip, ServerLevel level, double x, double y, double z, @Nullable Done done) {
+        // teleportTo с шестью аргументами спящего не будит (ванильный /tp будит): без этого «Покинуть кровать» вернёт к ней
+        if (player.isSleeping()) player.stopSleepInBed(true, true);
         Spot from = Spot.of(player);
         Spot to = trip.spot();
         float yRot = to.hasFacing() ? to.yRot() : player.getYRot(), xRot = to.hasFacing() ? to.xRot() : player.getXRot();

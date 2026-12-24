@@ -92,6 +92,11 @@ public final class Places {
         return Component.translatable("rysmap.place.foreign_land", TeamsApi.get().name(owner));
     }
 
+    /** С карты без права телепорта дом (свой и команды) ставится только рядом: иначе «Дом здесь» и «Домой» обходят правило телепорта. */
+    private static boolean tooFar(ServerPlayer p, ResourceLocation dim, PlaceBook.Place place) {
+        return !HomeReach.allowed(MapServer.op(p) || MapServer.canTeleport(p), dim.equals(p.level().dimension().location()), p.getX(), p.getZ(), place.x, place.z);
+    }
+
     // ---- дом ----
 
     public static Reply home(ServerPlayer p, String name) {
@@ -128,9 +133,7 @@ public final class Places {
         place.at = System.currentTimeMillis();
         ResourceLocation d = dim(place.dim);
         if (d == null) return Reply.fail(Component.translatable("rysmap.place.bad_dimension", place.dim));
-        // с карты без права телепорта дом ставится только рядом: иначе «Дом здесь» и «Домой» обходят правило телепорта
-        if (at != null && !HomeReach.allowed(MapServer.op(p) || MapServer.canTeleport(p), d.equals(p.level().dimension().location()), p.getX(), p.getZ(), place.x, place.z))
-            return Reply.fail(Component.translatable("rysmap.place.home_far", HomeReach.NEAR));
+        if (at != null && tooFar(p, d, place)) return Reply.fail(Component.translatable("rysmap.place.home_far", HomeReach.NEAR));
         Component no = cannotSettle(p, ResourceKey.create(Registries.DIMENSION, d), BlockPos.containing(place.x, place.y, place.z));
         if (no != null) return Reply.fail(no);
         int limit = MapServer.rules().places.homes;
@@ -217,6 +220,8 @@ public final class Places {
         PlaceBook.Place place = at != null ? at : here(p, "");
         ResourceLocation d = dim(place.dim);
         if (d == null) return Reply.fail(Component.translatable("rysmap.place.bad_dimension", place.dim));
+        // окна координат дома команды не шлют, но сервер пакету не верит
+        if (at != null && tooFar(p, d, place)) return Reply.fail(Component.translatable("rysmap.place.home_far", HomeReach.NEAR));
         Component no = cannotSettle(p, ResourceKey.create(Registries.DIMENSION, d), BlockPos.containing(place.x, place.y, place.z));
         if (no != null) return Reply.fail(no);
         UUID team = teams.teamOf(p.getUUID());

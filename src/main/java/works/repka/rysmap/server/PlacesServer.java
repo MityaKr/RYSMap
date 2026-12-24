@@ -45,8 +45,8 @@ public final class PlacesServer {
     /** Права команды (таблица RYSTeams): ставить дом команды; к своим без запроса. */
     public static final String TEAM_HOME_PERM = "rysmap:team_home", TEAM_TP_PERM = "rysmap:team_tp";
 
-    /** Вид строки уведомления. */
-    public enum Note { DENIED, WARMUP, WARMUP_END, DONE }
+    /** Вид строки уведомления; номер уходит в пакет, новые только в конец. {@code LOADING}: место грузится, пустой текст гасит строку. */
+    public enum Note { DENIED, WARMUP, WARMUP_END, DONE, LOADING }
 
     private static int tick;
     /** Кому разослать места на следующем тике (сбор правок одного тика в одну рассылку). */
@@ -168,7 +168,7 @@ public final class PlacesServer {
             return;
         }
         switch (kind) {
-            case DENIED, DONE -> {
+            case DENIED, DONE, LOADING -> {
                 if (!text.getString().isEmpty()) p.sendSystemMessage(text);
             }
             case WARMUP -> p.sendSystemMessage(Component.translatable("rysmap.travel.warmup_chat", text, seconds));

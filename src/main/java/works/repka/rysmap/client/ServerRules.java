@@ -129,7 +129,10 @@ public final class ServerRules {
             message(pauseText(left));
             return;
         }
-        if (pending) return;
+        if (pending) {
+            PlacesClient.loading("map");
+            return;
+        }
         if (!sendToServer(new MapNet.Teleport(dimension.location().toString(), x, y, z))) {
             message(fail(Component.translatable("rysmap.tp.no_server")));
             return;
@@ -139,6 +142,7 @@ public final class ServerRules {
 
     public static void teleported(MapNet.TeleportResult r) {
         pending = false;
+        PlacesClient.loaded();
         if (r.ok()) {
             message = null;
             Minecraft mc = Minecraft.getInstance();

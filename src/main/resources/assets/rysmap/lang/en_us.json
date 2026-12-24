@@ -323,6 +323,8 @@
   "rysmap.travel.hurt": "Damage cancelled the teleport.",
   "rysmap.travel.moved": "Moving cancelled the teleport.",
   "rysmap.travel.no_random": "No free safe spot found, try again.",
+  "rysmap.travel.loading": "The place is loading, wait a moment",
+  "rysmap.travel.loading_random": "Random place: looking for land",
   "rysmap.travel.warmup_chat": "%s: teleport in %s s, damage cancels it.",
   "rysmap.travel.warmup_title": "Teleport in %s s",
   "rysmap.travel.warmup_to": "%s in %s s",

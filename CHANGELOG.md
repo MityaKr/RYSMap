@@ -1,5 +1,14 @@
 # Изменения RYSMap
 
+## 0.2.29 (25.12.2026)
+
+- Телепорт из кровати сначала будит: «Покинуть кровать» больше не возвращает тебя назад.
+- Пока место для телепорта загружается, видна строка «Место загружается, подожди», а у «Случайного места» «ищу землю». Быстрая загрузка проходит молча.
+- Правило «дом с карты не дальше 128 блоков, если телепорт с карты закрыт» сервер проверяет и у дома команды.
+- EN: Teleporting out of a bed wakes you up first: "Leave Bed" no longer takes you back.
+- EN: While the place you teleport to is loading, a line says so, and "Random place" says it is looking for land. Quick loads stay silent.
+- EN: The server checks the 128 block limit for homes set from the map (when map teleport is closed to you) for the team home too.
+
 ## 0.2.28 (24.12.2026)
 
 - Подсказка «i» на карте в режиме «Занять» говорит, что делает мышь в нём: тянешь и выделяешь чанки, а карту двигает средняя кнопка.

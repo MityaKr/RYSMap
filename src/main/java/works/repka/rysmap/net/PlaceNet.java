@@ -45,7 +45,8 @@ public final class PlaceNet {
 
     /**
      * Строка уведомления. {@code kind}: 0 отказ, 1 разогрев начался ({@code seconds}), 2 разогрев кончился или сорван
-     * (текст, если сорван), 3 сделано (дом поставлен и прочее). {@code reason}: id причины перемещения для значка.
+     * (текст, если сорван), 3 сделано (дом поставлен и прочее), 4 место грузится (пустой текст: дождался, строка гаснет;
+     * клиент до 0.2.29 показывает текст как «сделано»). {@code reason}: id причины перемещения для значка.
      */
     public record Note(int kind, Component text, int seconds, String reason) implements CustomPacketPayload {
         public static final Type<Note> TYPE = new Type<>(id("note"));

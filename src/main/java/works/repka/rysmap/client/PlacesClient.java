@@ -85,6 +85,8 @@ public final class PlacesClient {
     private static final Map<String, Req> REQUESTS = new LinkedHashMap<>();
     /** Разогрев: до какого времени и сколько всего. */
     private static long warmUntil, warmTotal;
+    /** До какого времени видна строка «место загружается»; 0 — место дождались. */
+    private static long loadUntil;
     private static long revision;
 
     private PlacesClient() {}
@@ -102,6 +104,7 @@ public final class PlacesClient {
         data = new Data();
         REQUESTS.clear();
         warmUntil = 0;
+        loadUntil = 0;
         revision++;
     }
 
@@ -182,10 +185,26 @@ public final class PlacesClient {
                 warmUntil = 0;
                 if (!text.isEmpty()) denied(text);
             }
+            case 4 -> {
+                if (text.isEmpty()) loaded();
+                else loading(n.reason());
+            }
             default -> {
                 if (!text.isEmpty()) Notice.row(Notice.MAP, "place_done").icon(Icons.Shape.CHECK).title(text).millis(3500).show();
             }
         }
+    }
+
+    /** Место ещё грузится: одна строка, пока сервер не ответит. */
+    static void loading(String reason) {
+        loadUntil = System.currentTimeMillis() + 60_000;
+        Notice.row(Notice.MAP, "place_loading").icon(icon(reason))
+            .title(Component.translatable(reason.equals("random") ? "rysmap.travel.loading_random" : "rysmap.travel.loading").getString())
+            .alive(() -> System.currentTimeMillis() < loadUntil).show();
+    }
+
+    static void loaded() {
+        loadUntil = 0;
     }
 
     /** «Телепорт не прошёл» и причина (макет {@code 05}). */
