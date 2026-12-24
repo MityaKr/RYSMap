@@ -31,6 +31,7 @@
   "rysmap.screen.point_here": "Point here",
   "rysmap.screen.key.space": "Space",
   "rysmap.screen.help": "Drag: move the map. Wheel: zoom to the cursor. Right click: place menu. Space: back to you. M, Esc or the inventory key: close.",
+  "rysmap.screen.help.mode": "Drag: select chunks, with Ctrl remove them from the selection. Middle button: move the map. Wheel: zoom to the cursor. Right click: place menu. Space: back to you. Esc: leave the mode. M or the inventory key: close.",
   "rysmap.screen.blocks.one": "%s block",
   "rysmap.screen.blocks.few": "%s blocks",
   "rysmap.screen.blocks.many": "%s blocks",

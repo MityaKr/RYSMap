@@ -720,7 +720,8 @@ public final class MapScreen extends KeyedScreen {
         x -= TOOL + 3;
         boolean hot = square(g, t, x, y, null, mx, my, () -> {});
         Draw.info(g, x + 3.5f, y + 3.5f, 8, hot ? t.c("text.primary") : t.c("text.secondary"));
-        if (hot) tip = List.of(Component.translatable("rysmap.screen.help").getString());
+        // в режиме мышь занята выделением чанков, карту двигает средняя кнопка (режим пока один, «Занять» RYSClaims)
+        if (hot) tip = List.of(Component.translatable(mode == null ? "rysmap.screen.help" : "rysmap.screen.help.mode").getString());
 
         // слева снизу: «Ко мне · Пробел», координаты и биом под курсором
         int by = cy0 + ch - 6 - TOOL;
