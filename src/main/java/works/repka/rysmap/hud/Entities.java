@@ -39,7 +39,7 @@ import works.repka.rysmap.net.MapNet;
  * измерении) раз в секунду присылает сервер с RYSMap ({@link MapNet.Players}), уже отобранных по правилу. Сервер может
  * запретить чужих игроков и мобов правилом ({@link ServerRules#playersAllowed()}, {@link ServerRules#mobsAllowed()}): тогда
  * карта их не рисует, участники своей команды видны всегда. Без серверной части RYSMap правил нет и видно всё, что
- * клиент и так знает. Невидимых и наблюдателей карта не показывает.
+ * клиент и так знает. Невидимых, наблюдателей и тех, кто скрыл свои координаты в команде, карта не показывает.
  */
 public final class Entities {
     public static final ResourceLocation PLAYERS = ResourceLocation.fromNamespaceAndPath(RYSMap.MODID, "players");
@@ -184,7 +184,7 @@ public final class Entities {
             Set<UUID> seen = new HashSet<>();
             if (here) {
                 for (Player p : mc.level.players()) {
-                    if (p == mc.player || p.isSpectator() || p.isInvisible()) continue;
+                    if (p == mc.player || p.isSpectator() || p.isInvisible() || ServerRules.hides(p.getUUID())) continue;
                     MapNet.PlayerSpot s = feed.get(p.getUUID());
                     boolean team = s != null && s.team();
                     if (!team && !others) continue;

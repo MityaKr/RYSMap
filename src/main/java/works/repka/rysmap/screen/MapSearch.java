@@ -194,7 +194,7 @@ final class MapSearch {
         java.util.Set<UUID> seen = new java.util.HashSet<>();
         if (me != null) {
             for (Player pl : me.level().players()) {
-                if (pl == me || pl.isInvisible() || pl.isSpectator()) continue;
+                if (pl == me || pl.isInvisible() || pl.isSpectator() || ServerRules.hides(pl.getUUID())) continue;
                 String name = pl.getGameProfile().getName();
                 MapNet.PlayerSpot spot = ServerRules.players().get(pl.getUUID());
                 if (!(spot != null && spot.team()) && !ServerRules.playersAllowed()) continue;

@@ -205,6 +205,7 @@ public final class Places {
     public static Reply teamHome(ServerPlayer p) {
         if (!teams()) return Reply.fail(Component.translatable("rysmap.place.no_teams"));
         UUID team = TeamsApi.get().teamOf(p.getUUID());
+        if (team.equals(p.getUUID())) return Reply.fail(Component.translatable("rysmap.place.no_team"));
         PlaceBook.Place h = teamHome(p.server, team);
         if (h == null) return Reply.fail(Component.translatable("rysmap.place.no_team_home"));
         Component label = Component.translatable("rysmap.place.team_home");
@@ -216,6 +217,8 @@ public final class Places {
         if (!teams()) return Reply.fail(Component.translatable("rysmap.place.no_teams"));
         if (!Travel.allowed(p, PlaceRules.Fn.TEAM_HOME)) return Reply.fail(Component.translatable("rysmap.travel.off"));
         TeamsApi teams = TeamsApi.get();
+        // без команды хранить дом негде: раньше ответом было «дом поставлен»
+        if (teams.teamOf(p.getUUID()).equals(p.getUUID())) return Reply.fail(Component.translatable("rysmap.place.no_team"));
         if (!teams.can(p.getUUID(), PlacesServer.TEAM_HOME_PERM)) return Reply.fail(Component.translatable("rysmap.place.team_home_perm"));
         PlaceBook.Place place = at != null ? at : here(p, "");
         ResourceLocation d = dim(place.dim);
@@ -243,8 +246,9 @@ public final class Places {
     public static Reply delTeamHome(ServerPlayer p) {
         if (!teams()) return Reply.fail(Component.translatable("rysmap.place.no_teams"));
         TeamsApi teams = TeamsApi.get();
-        if (!teams.can(p.getUUID(), PlacesServer.TEAM_HOME_PERM)) return Reply.fail(Component.translatable("rysmap.place.team_home_perm"));
         UUID team = teams.teamOf(p.getUUID());
+        if (team.equals(p.getUUID())) return Reply.fail(Component.translatable("rysmap.place.no_team"));
+        if (!teams.can(p.getUUID(), PlacesServer.TEAM_HOME_PERM)) return Reply.fail(Component.translatable("rysmap.place.team_home_perm"));
         if (teamHome(p.server, team) == null) return Reply.fail(Component.translatable("rysmap.place.no_team_home"));
         teams.putData(team, TEAM_HOME, new CompoundTag());
         PlacesServer.changedTeam(p.server, team);

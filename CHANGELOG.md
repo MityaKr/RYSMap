@@ -1,5 +1,20 @@
 # Изменения RYSMap
 
+## 0.2.30 (25.12.2026)
+
+- «Скрывать мои координаты» в окне команды действует и на карту: точки игрока нет ни у товарищей, ни у союзников, ни у остальных, даже когда он стоит рядом. В поиске на карте его тоже нет. Нужен RYSTeams 0.2.25.
+- «Позвать к себе» спрашивает и товарища по команде: он отвечает клавишами Y и N. К товарищу без запроса попадаешь, как раньше, если команда дала это право. К тому, кто скрыл координаты, придёт запрос.
+- Дом команды без команды: `/setteamhome`, `/teamhome` и `/delteamhome` отвечают «Ты не в команде». Раньше первая писала «поставлен», а дом нигде не сохранялся.
+- Уведомления при открытой карте встают на полотно, панель точки они не закрывают.
+- Сменился UUID у игрока (`/rys player move`): дома, история «Назад» и авторство мест переходят на новый. Дома с одинаковым именем остаются оба: «база» и «база 2». Если при замене уходит его прежняя команда из одного, её дом достаётся команде, с которой он переезжает, когда у той дома нет.
+- Нужен RYSCore 1.34.1.
+- EN: "Hide my coordinates" in the team window now covers the map: the player's marker is hidden from teammates, allies and everyone else, even when they stand nearby, and the map search skips them. Needs RYSTeams 0.2.25.
+- EN: "Call over" asks teammates too: they answer with Y or N. You still get to a teammate without a request if the team allows it. A player who hides their coordinates gets a request.
+- EN: Without a team, `/setteamhome`, `/teamhome` and `/delteamhome` answer "You are not in a team". Before, the first one said the home was set, but nothing was saved.
+- EN: Notices over the open map use the canvas and leave the point panel uncovered.
+- EN: When a player's UUID changes (`/rys player move`), their homes, "Back" history and the places they set move to the new one. Homes with the same name both stay: "base" and "base 2". If a one-player team of theirs is replaced, its home goes to the team they move with, unless that team has one.
+- EN: Requires RYSCore 1.34.1.
+
 ## 0.2.29 (25.12.2026)
 
 - Телепорт из кровати сначала будит: «Покинуть кровать» больше не возвращает тебя назад.

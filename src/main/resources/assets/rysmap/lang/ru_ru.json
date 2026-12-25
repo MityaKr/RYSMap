@@ -297,6 +297,7 @@
   "rysmap.place.bad_name": "Имя не годится: нужны буквы или цифры, до 32 знаков.",
   "rysmap.place.bad_dimension": "Измерение %s не найдено.",
   "rysmap.place.no_teams": "Дом команды есть только с модом команд RYSTeams.",
+  "rysmap.place.no_team": "Ты не в команде.",
   "rysmap.place.no_team_home": "У команды нет дома.",
   "rysmap.place.team_home_perm": "Дом команды ставят лидер и офицеры (право в таблице команды).",
   "rysmap.place.team_home_set": "Дом команды поставлен здесь.",
@@ -337,7 +338,6 @@
   "rysmap.request.sent": "Запрос %s отправлен: ждём ответа.",
   "rysmap.request.sent_here": "%s позван к тебе: ждём ответа.",
   "rysmap.request.team_to": "К своему: %s, без запроса.",
-  "rysmap.request.team_here": "%s перенесён к тебе без запроса (свой по команде).",
   "rysmap.request.none": "Запросов нет.",
   "rysmap.request.none_mine": "Своих запросов нет.",
   "rysmap.request.offline": "Игрок не в сети.",
@@ -531,5 +531,11 @@
   "rysmap.migrate.untouched": "уже были и не тронуты: мест %s, домов %s",
   "rysmap.migrate.not_places": "не места: их переносит RYSHelm (шаг admin) или не переносим",
   "rysmap.migrate.player_unread": "файл игрока не прочитался: %s",
-  "rysmap.migrate.summary": "мест сервера %s, домов %s, записей «назад» %s"
+  "rysmap.migrate.summary": "мест сервера %s, домов %s, записей «назад» %s",
+  "rysmap.move.name": "Места",
+  "rysmap.move.homes": "домов: %s",
+  "rysmap.move.back": "записей «Назад»: %s",
+  "rysmap.move.places": "мест сервера: %s",
+  "rysmap.move.team_home": "дом команды",
+  "rysmap.move.gone_home": "дом команды %s"
 }

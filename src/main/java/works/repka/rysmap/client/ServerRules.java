@@ -32,6 +32,8 @@ public final class ServerRules {
     /** Игроки из последнего пакета сервера по UUID. */
     private static Map<UUID, MapNet.PlayerSpot> players = Map.of();
     private static long playersAt;
+    /** Кто скрыл свои координаты: их нет ни на карте, ни в поиске, даже рядом. */
+    private static java.util.Set<UUID> hidden = java.util.Set.of();
 
     private ServerRules() {}
 
@@ -40,6 +42,7 @@ public final class ServerRules {
         message = null;
         pending = false;
         players = Map.of();
+        hidden = java.util.Set.of();
     }
 
     public static MapNet.@Nullable Rules rules() {
@@ -202,6 +205,15 @@ public final class ServerRules {
         playersAt = System.currentTimeMillis();
     }
 
+
+    public static void hidden(MapNet.Hidden p) {
+        hidden = java.util.Set.copyOf(p.players());
+    }
+
+    /** Игрок просил не показывать, где он. */
+    public static boolean hides(UUID player) {
+        return hidden.contains(player);
+    }
 
     /** Игроки от сервера; старше 5 секунд не считаются (сервер замолчал). */
     public static Map<UUID, MapNet.PlayerSpot> players() {

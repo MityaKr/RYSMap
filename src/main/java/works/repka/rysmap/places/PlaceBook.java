@@ -345,6 +345,60 @@ public final class PlaceBook {
         return Set.copyOf(back.keySet());
     }
 
+    // ---- перенос игрока на новый UUID ----
+
+    /** Сколько мест сервера поставил игрок. */
+    public int placesBy(UUID player) {
+        int n = 0;
+        for (Place p : places.values()) if (player.equals(p.by)) n++;
+        return n;
+    }
+
+    /**
+     * Всё игрока {@code from} теперь у {@code to}. Дома складываются без оглядки на лимит, свои у нового не трогаются:
+     * занятое имя получает номер («база 2»). История «назад» общая, новые первыми, не длиннее {@code backLimit}. Повтор
+     * ничего не меняет.
+     *
+     * @param toName ник нового для подписи мест или пустая строка, если он неизвестен
+     */
+    public void movePlayer(UUID from, UUID to, String toName, int backLimit) {
+        if (from.equals(to)) return;
+        LinkedHashMap<String, Place> old = homes.remove(from);
+        if (old != null && !old.isEmpty()) {
+            LinkedHashMap<String, Place> own = homes.computeIfAbsent(to, k -> new LinkedHashMap<>());
+            for (Place h : old.values()) {
+                h.name = freeName(own, h.name);
+                own.put(PlaceNames.key(h.name), h);
+            }
+            changed();
+        }
+        Deque<Back> gone = back.remove(from);
+        if (gone != null && !gone.isEmpty()) {
+            List<Back> all = new ArrayList<>(gone);
+            all.addAll(back(to));
+            all.sort(java.util.Comparator.comparingLong((Back b) -> b.at).reversed());
+            if (backLimit > 0) back.put(to, new ArrayDeque<>(all.subList(0, Math.min(all.size(), backLimit))));
+            changed();
+        }
+        for (Place p : places.values()) {
+            if (!from.equals(p.by)) continue;
+            p.by = to;
+            if (!toName.isEmpty()) p.byName = toName;
+            changed();
+        }
+    }
+
+    private static String freeName(Map<String, Place> taken, String name) {
+        String free = name;
+        for (int i = 2; taken.containsKey(PlaceNames.key(free)); i++) {
+            String tail = " " + i;
+            int cut = PlaceNames.MAX - tail.length();
+            String base = name.codePointCount(0, name.length()) > cut ? name.substring(0, name.offsetByCodePoints(0, cut)).strip() : name;
+            free = base + tail;
+        }
+        return free;
+    }
+
     /** Игрок давно ушёл и всё о нём: для сверки переезда. */
     public boolean knows(UUID player) {
         return homes.containsKey(player) || back.containsKey(player);

@@ -20,8 +20,9 @@ import works.repka.rysmap.places.PlaceRules;
 /**
  * Запросы к игроку (план Essentials 4.3, макет {@code 05}): «Попроситься к нему» ({@code /tpa}) и «Позвать к себе»
  * ({@code /tpahere}). Запрос живёт срок из правил (60 с), ответ кнопками уведомления и клавишами Y и N ядра; без «Мест» на
- * клиенте ответ строкой чата с кнопками. Согласие хозяина и есть разрешение: проверки привата нет (правило 4.4.3). Своим по
- * команде без запроса, если команда дала право {@code rysmap:team_tp}. Пауза функции у того, кто просил, ставится после
+ * клиенте ответ строкой чата с кнопками. Согласие хозяина и есть разрешение: проверки привата нет (правило 4.4.3). К своему по
+ * команде можно и без запроса, если команда дала право {@code rysmap:team_tp}; «Позвать к себе» спрашивает всегда: переносят
+ * другого человека (25.12). К тому, кто скрыл свои координаты, тоже с запросом. Пауза функции у того, кто просил, ставится после
  * переноса. Только поток сервера.
  */
 public final class Requests {
@@ -50,10 +51,8 @@ public final class Requests {
             left / 60 + ":" + String.format("%02d", left % 60)));
         TeamsApi teams = TeamsApi.get();
         UUID team = teams.teamOf(from.getUUID());
-        // свои по команде: без запроса, если команда дала право
-        if (!teams.isSolo(team) && team.equals(teams.teamOf(to.getUUID())) && teams.can(from.getUUID(), PlacesServer.TEAM_TP_PERM)) {
-            return move(from, to, here, true);
-        }
+        boolean mates = !teams.isSolo(team) && team.equals(teams.teamOf(to.getUUID()));
+        if (Sight.direct(here, mates, teams.can(from.getUUID(), PlacesServer.TEAM_TP_PERM), PlayerFeed.hides(teams, to.getUUID()))) return move(from, to, false, true);
         Req old = find(from.getUUID(), to.getUUID());
         if (old != null) ALL.remove(old);
         int timeout = MapServer.rules().places.requestTimeout;
@@ -101,7 +100,7 @@ public final class Requests {
         if (!r.result().ok()) return Places.of(r.result(), Component.translatable("rysmap.request.label"));
         Travel.INSTANCE.mark(asker, PlaceRules.Fn.REQUEST.id);
         PlacesServer.changed(asker);
-        if (team) return Places.Reply.ok(Component.translatable(here ? "rysmap.request.team_here" : "rysmap.request.team_to", other.getGameProfile().getName()));
+        if (team) return Places.Reply.ok(Component.translatable("rysmap.request.team_to", other.getGameProfile().getName()));
         return Places.Reply.silent();
     }
 
@@ -154,7 +153,8 @@ public final class Requests {
             line.append(button("rysmap.request.decline", PlacesServer.cmd("tpdeny " + fromName), 0xFF5555));
             to.sendSystemMessage(line);
         }
-        if (PlaceNet.canSend(from, PlaceNet.Request.TYPE)) PlacesServer.send(from, new PlaceNet.Request(r.to, toName, true, r.here, where, seconds));
+        if (PlaceNet.canSend(from, PlaceNet.Request.TYPE)) PlacesServer.send(from, new PlaceNet.Request(r.to, toName, true, r.here,
+            !r.here && PlayerFeed.hides(TeamsApi.get(), r.to) ? "" : where, seconds)); // скрывшему координаты: где он, просящему не говорим
     }
 
     private static Component button(String key, String command, int color) {

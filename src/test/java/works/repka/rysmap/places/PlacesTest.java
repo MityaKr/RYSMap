@@ -41,6 +41,39 @@ class PlacesTest {
         assertEquals(0, c.left(A, "random", 60, 60_000));
     }
 
+    // ---- перенос на новый UUID ----
+
+    /** Дома складываются, занятое имя с номером, история по времени, авторство за новым; повтор ничего не меняет. */
+    @Test
+    void movedPlayerKeepsEverything() {
+        PlaceBook b = new PlaceBook();
+        String longName = "я".repeat(PlaceNames.MAX);
+        for (String n : List.of("База", "шахта", longName)) b.setHome(A, PlaceBook.Place.at(n, "minecraft:overworld", 1, 64, 1, 0, 0), 10);
+        for (String n : List.of("база", "база 2", longName)) b.setHome(B, PlaceBook.Place.at(n, "minecraft:overworld", 2, 64, 2, 0, 0), 10);
+        for (int i : new int[] {10, 30}) b.pushBack(A, at(i, "home"), 3, true);
+        for (int i : new int[] {20, 40}) b.pushBack(B, at(i, "home"), 3, true);
+        PlaceBook.Place spawn = PlaceBook.Place.at("spawn", "minecraft:overworld", 0, 64, 0, 0, 0);
+        spawn.by = A;
+        spawn.byName = "Old";
+        b.setPlace(spawn);
+        assertEquals(1, b.placesBy(A));
+
+        b.movePlayer(A, B, "New", 3);
+        assertFalse(b.knows(A));
+        assertEquals(6, b.homes(B).size());
+        assertEquals(2, b.home(B, "база").x, "свой дом нового на месте");
+        assertEquals(1, b.home(B, "база 3").x);
+        assertEquals(1, b.home(B, "шахта").x);
+        for (PlaceBook.Place h : b.homes(B)) assertTrue(h.name.length() <= PlaceNames.MAX, h.name);
+        assertEquals(List.of(40L, 30L, 20L), b.back(B).stream().map(x -> x.at).toList());
+        assertEquals(B, b.place("spawn").by);
+        assertEquals("New", b.place("spawn").byName);
+
+        long revision = b.revision();
+        b.movePlayer(A, B, "New", 3);
+        assertEquals(revision, b.revision(), "повтор ничего не меняет");
+    }
+
     // ---- история «назад» ----
 
     static PlaceBook.Back at(double x, String reason) {

@@ -289,6 +289,31 @@ public final class MapNet {
         }
     }
 
+    /** Кто скрыл свои координаты в команде: карта не рисует их, даже если они стоят рядом. Своего канала у клиентов до 0.2.30 нет. */
+    public record Hidden(List<UUID> players) implements CustomPacketPayload {
+        public static final Type<Hidden> TYPE = new Type<>(id("hidden_players"));
+        public static final StreamCodec<FriendlyByteBuf, Hidden> CODEC = CustomPacketPayload.codec(Hidden::write, Hidden::read);
+        private static final int MAX = 512;
+
+        private void write(FriendlyByteBuf b) {
+            int n = Math.min(MAX, players.size());
+            b.writeVarInt(n);
+            for (int i = 0; i < n; i++) b.writeUUID(players.get(i));
+        }
+
+        private static Hidden read(FriendlyByteBuf b) {
+            int n = Math.min(MAX, b.readVarInt());
+            List<UUID> out = new ArrayList<>(n);
+            for (int i = 0; i < n; i++) out.add(b.readUUID());
+            return new Hidden(out);
+        }
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     /** Слой меток с сервера: id, имя, имя значка {@code Icons.Shape}, порядок, включён ли сразу. */
     public record MarkLayer(ResourceLocation id, Component name, String icon, int order, boolean onByDefault) {}
 
@@ -382,6 +407,9 @@ public final class MapNet {
         r.playToClient(Players.TYPE, Players.CODEC, (p, c) -> {
             if (FMLEnvironment.dist.isClient()) Client.players(p);
         });
+        r.playToClient(Hidden.TYPE, Hidden.CODEC, (p, c) -> {
+            if (FMLEnvironment.dist.isClient()) Client.hidden(p);
+        });
         r.playToClient(PingShow.TYPE, PingShow.CODEC, (p, c) -> {
             if (FMLEnvironment.dist.isClient()) Client.ping(p);
         });
@@ -426,6 +454,10 @@ public final class MapNet {
 
         static void players(Players players) {
             works.repka.rysmap.client.ServerRules.players(players);
+        }
+
+        static void hidden(Hidden hidden) {
+            works.repka.rysmap.client.ServerRules.hidden(hidden);
         }
 
         static void slime(SlimeRegion r) {

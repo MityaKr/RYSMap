@@ -297,6 +297,7 @@
   "rysmap.place.bad_name": "Bad name: use letters or digits, up to 32 characters.",
   "rysmap.place.bad_dimension": "Dimension %s not found.",
   "rysmap.place.no_teams": "Team home needs the RYSTeams mod.",
+  "rysmap.place.no_team": "You are not in a team.",
   "rysmap.place.no_team_home": "Your team has no home.",
   "rysmap.place.team_home_perm": "Team home is set by the leader and officers (team permission).",
   "rysmap.place.team_home_set": "Team home set here.",
@@ -337,7 +338,6 @@
   "rysmap.request.sent": "Request sent to %s: waiting for an answer.",
   "rysmap.request.sent_here": "Asked %s to come to you: waiting for an answer.",
   "rysmap.request.team_to": "To teammate %s, no request needed.",
-  "rysmap.request.team_here": "%s moved to you without a request (teammate).",
   "rysmap.request.none": "No requests.",
   "rysmap.request.none_mine": "You have no pending requests.",
   "rysmap.request.offline": "The player is offline.",
@@ -531,5 +531,11 @@
   "rysmap.migrate.untouched": "already there and untouched: %s places, %s homes",
   "rysmap.migrate.not_places": "not places: RYSHelm migrates them (admin step) or they are not migrated",
   "rysmap.migrate.player_unread": "player file could not be read: %s",
-  "rysmap.migrate.summary": "%s server places, %s homes, %s \"back\" entries"
+  "rysmap.migrate.summary": "%s server places, %s homes, %s \"back\" entries",
+  "rysmap.move.name": "Places",
+  "rysmap.move.homes": "homes: %s",
+  "rysmap.move.back": "\"Back\" entries: %s",
+  "rysmap.move.places": "server places: %s",
+  "rysmap.move.team_home": "team home",
+  "rysmap.move.gone_home": "home of team %s"
 }

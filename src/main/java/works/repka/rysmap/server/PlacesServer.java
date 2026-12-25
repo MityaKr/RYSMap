@@ -66,6 +66,7 @@ public final class PlacesServer {
         declare();
         TravelApi.provide(Travel.INSTANCE);
         works.repka.ryscore.migrate.Migrations.register(new works.repka.rysmap.migrate.PlacesStep());
+        works.repka.ryscore.player.PlayerMoves.register(new PlacesMove());
         var bus = NeoForge.EVENT_BUS;
         bus.addListener((RegisterCommandsEvent e) -> PlaceCommands.register(e.getDispatcher(), ftbEssentials()));
         // команды меняются: дом команды и права участников приходят им заново
@@ -223,8 +224,8 @@ public final class PlacesServer {
         o.addProperty("teams", teams);
         TeamsApi api = TeamsApi.get();
         UUID team = api.teamOf(p.getUUID());
-        o.addProperty("teamHomePerm", teams && api.can(p.getUUID(), TEAM_HOME_PERM));
-        o.addProperty("teamTp", teams && api.can(p.getUUID(), TEAM_TP_PERM));
+        o.addProperty("teamHomePerm", teams && !team.equals(p.getUUID()) && api.can(p.getUUID(), TEAM_HOME_PERM));
+        o.addProperty("teamTp", teams && !team.equals(p.getUUID()) && api.can(p.getUUID(), TEAM_TP_PERM));
         o.add("rules", rules.toJson());
         JsonObject allowed = new JsonObject(), left = new JsonObject();
         for (PlaceRules.Fn f : PlaceRules.Fn.values()) {

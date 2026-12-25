@@ -701,6 +701,13 @@ public final class MapScreen extends KeyedScreen {
         return cx0 + cw - (selectedPoint() != null || markerPanel() != null ? PointPanel.W : 0);
     }
 
+    /** Уведомлениям полотно под кнопками до открытой панели точки (ядро 1.33). */
+    @Override
+    protected int @Nullable [] noticeArea() {
+        int edge = TOOL + 10, w = visibleRight() - cx0 - 12, h = ch - edge * 2;
+        return settings != null || tab != null || w <= 0 || h <= 0 ? null : new int[] {cx0 + 6, cy0 + edge, w, h};
+    }
+
     private boolean overTools(int mx, int my) {
         int right = visibleRight();
         for (int[] b : barBoxes) if (Kit.over(mx, my, b[0], b[1], b[2], b[3])) return true;
@@ -2042,8 +2049,8 @@ public final class MapScreen extends KeyedScreen {
 
     /** Для автотеста: меню правой кнопки чуть правее и ниже середины полотна. */
     /**
-     * Меню игрока (макет Essentials 06): чужому только запрос, своим по команде без запроса, если команда дала право
-     * {@code rysmap:team_tp}. «Пожаловаться» только с RYSHelm: открывает чат с {@code /report <ник> }.
+     * Меню игрока (макет Essentials 06): чужому только запрос, к своим по команде без запроса, если команда дала право
+     * {@code rysmap:team_tp}, а «Позвать к себе» спрашивает и их. «Пожаловаться» только с RYSHelm: открывает чат с {@code /report <ник> }.
      */
     void openPlayerMenu(works.repka.rysmap.hud.Entities.Dot d, int x, int y) {
         var data = works.repka.rysmap.client.PlacesClient.data();
@@ -2060,7 +2067,7 @@ public final class MapScreen extends KeyedScreen {
         items.add(MapApi.MenuItem.builder(here, Component.translatable("rysmap.player.here")).icon(Icons.Shape.USERS)
             .enabled(sp -> can).run(sp -> works.repka.rysmap.client.PlacesClient.op("tpahere", works.repka.rysmap.client.PlacesClient.obj("id", id))).build());
         hints.put(to, req);
-        hints.put(here, req);
+        hints.put(here, Component.translatable("rysmap.player.request").getString()); // зовут другого: его спросят всегда
         items.add(MapApi.MenuItem.builder(ResourceLocation.fromNamespaceAndPath("rysmap", "player_route"), Component.translatable("rysmap.place.route"))
             .icon(Icons.Shape.TARGET).run(sp -> MapApi.get().track(MapApi.Target.builder(dimension, d.x(), d.y(), d.z()).radius(4).label(Component.literal(d.name())).build())).build());
         items.add(MapApi.MenuItem.builder(ResourceLocation.fromNamespaceAndPath("rysmap", "player_msg"), Component.translatable("rysmap.player.message"))
