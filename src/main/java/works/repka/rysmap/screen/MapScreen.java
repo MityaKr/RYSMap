@@ -701,11 +701,13 @@ public final class MapScreen extends KeyedScreen {
         return cx0 + cw - (selectedPoint() != null || markerPanel() != null ? PointPanel.W : 0);
     }
 
-    /** Уведомлениям полотно под кнопками до открытой панели точки (ядро 1.33). */
+    /** Уведомлениям полотно под кнопками до открытой панели точки (ядро 1.33), в настройках и на чужой вкладке полоса внизу. */
     @Override
     protected int @Nullable [] noticeArea() {
+        if (settings != null) return NoticeRoom.settings(wx, wy, ww, wh);
+        if (tab != null) return NoticeRoom.tab(wx, wy, ww, wh);
         int edge = TOOL + 10, w = visibleRight() - cx0 - 12, h = ch - edge * 2;
-        return settings != null || tab != null || w <= 0 || h <= 0 ? null : new int[] {cx0 + 6, cy0 + edge, w, h};
+        return w <= 0 || h <= 0 ? null : new int[] {cx0 + 6, cy0 + edge, w, h};
     }
 
     private boolean overTools(int mx, int my) {
